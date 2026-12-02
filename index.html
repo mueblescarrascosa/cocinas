@@ -284,6 +284,7 @@ body.bloq #ESTADO-AVISO { display:block; }
 /* v136: margen único, coste real y taller fijo por pieza (motor 2, plantilla v16); los presupuestos anteriores siguen con su cálculo */
 /* v135: suplemento de cajón automático por modelo (frentes de cajón por encima del percentil 90 de su grupo) */
 /* v134: tipo «Placa con extractor» (Johnson XPER y 10 de otras marcas, Cata AS 600/750 incluidas) */
+/* v180: Johnson al 15 %, descuento de compra de Johnson y precio de la competencia por aparato */
 /* v179: electrodomésticos con instalación (minutos × €/hora + fijo) y margen por tipo, Johnson/EAS aparte; catálogo 2/12/2026 */
 /* v133: electrodomésticos con colores para elegir (un aparato por modelo) y catálogo completo de Johnson (124) */
 /* v132: auditoría — los altos de 45 vuelven a tener precio; decorativos G3-G4 en lacado blanco; la lista inicial de electrodomésticos ya no borra la tuya; frigorífico JRFS1986ENGN de vuelta en el catálogo */
@@ -374,7 +375,7 @@ body.bloq #ESTADO-AVISO { display:block; }
 </head>
 <body>
 <nav>
-  <div class="logo">&#x1FAB5; <span class="logo-name" id="NOMBRE-EMP">Presupuestos </span><span style="font-size:.79rem;opacity:.45;font-family:'DM Sans',sans-serif;font-weight:400;letter-spacing:.03em" id="APPVER">v179</span></div>
+  <div class="logo">&#x1FAB5; <span class="logo-name" id="NOMBRE-EMP">Presupuestos </span><span style="font-size:.79rem;opacity:.45;font-family:'DM Sans',sans-serif;font-weight:400;letter-spacing:.03em" id="APPVER">v180</span></div>
   <button onclick="go('b')" class="on" id="nb">Presupuesto</button>
   <button onclick="go('c')" id="nc" class="hide-cliente">Cat&#225;logo</button>
   <button onclick="go('s')" id="ns" class="hide-cliente">Configuraci&#243;n</button>
@@ -1907,7 +1908,7 @@ function rawCost(l, g) {
   if (g.tipo === 'libre') return parseFloat(l.precio)||0;  // precio cerrado = su propio coste asumido
   if (g.tipo === 'electro') {
     var e = _findElectro(l);
-    return e ? (e.coste + instElectro(e)) : 0;  // coste aparato + instalación (cerrada, sin margen)
+    return e ? (costeElectro(e.coste, e) + instElectro(e)) : 0;  // coste aparato + instalación (cerrada, sin margen)
   }
   var base = _rawCostBase(l, g);
   if (g && g.tipo === 'extras') {
@@ -2919,14 +2920,16 @@ function getIVA() {
 // Margen sobre el coste para quedar en la media de las tiendas (idealo y tiendas Johnson, 2/12/2026):
 // Johnson/EAS se vende en tienda a ~1,4-1,9 × tu compra; Balay, Bosch, Beko, Teka, Cata… a ~1,0-1,2.
 // [minutos, margen Johnson/EAS %, margen otras marcas %]
-var ELECTRO_TARIFA_DEF = {hora: 35, fijo: 10, tipos: {
-  'Horno': [25, 35, 6], 'Horno compacto 45': [25, 35, 5], 'Horno con microondas': [25, 35, 5], 'Calientaplatos': [20, 35, 10],
-  'Placa de inducción': [25, 45, 5], 'Placa con extractor': [90, 30, 6], 'Placa de gas': [30, 45, 5], 'Vitrocerámica': [25, 45, 12],
-  'Campana decorativa': [90, 50, 8], 'Campana integrada/extraíble': [60, 50, 13], 'Campana de isla': [120, 40, 10],
-  'Microondas integrable': [20, 45, 12], 'Microondas': [5, 40, 12],
-  'Lavavajillas integrable 45': [60, 40, 12], 'Lavavajillas integrable 60': [60, 40, 8], 'Lavavajillas 45': [25, 45, 18], 'Lavavajillas 60': [25, 45, 12],
-  'Frigorífico integrable': [75, 35, 10], 'Frigorífico': [15, 40, 10], 'Vinoteca': [30, 35, 10], 'Cafetera integrable': [20, 35, 10],
-  'Lavadora integrable': [60, 35, 10], 'Lavasecadora integrable': [60, 35, 10]}};
+// v180: Johnson al 15 % en todo (una tienda de Villacarrillo lo vende muy por debajo de la media online) y casilla
+// «descuento de compra Johnson» (0: las facturas de EAS solo traen el 1 % de pronto pago).
+var ELECTRO_TARIFA_DEF = {hora: 35, fijo: 10, dtoJohnson: 0, tipos: {
+  'Horno': [25, 15, 6], 'Horno compacto 45': [25, 15, 5], 'Horno con microondas': [25, 15, 5], 'Calientaplatos': [20, 15, 10],
+  'Placa de inducción': [25, 15, 5], 'Placa con extractor': [90, 15, 6], 'Placa de gas': [30, 15, 5], 'Vitrocerámica': [25, 15, 12],
+  'Campana decorativa': [90, 15, 8], 'Campana integrada/extraíble': [60, 15, 13], 'Campana de isla': [120, 15, 10],
+  'Microondas integrable': [20, 15, 12], 'Microondas': [5, 15, 12],
+  'Lavavajillas integrable 45': [60, 15, 12], 'Lavavajillas integrable 60': [60, 15, 8], 'Lavavajillas 45': [25, 15, 18], 'Lavavajillas 60': [25, 15, 12],
+  'Frigorífico integrable': [75, 15, 10], 'Frigorífico': [15, 15, 10], 'Vinoteca': [30, 15, 10], 'Cafetera integrable': [20, 15, 10],
+  'Lavadora integrable': [60, 15, 10], 'Lavasecadora integrable': [60, 15, 10]}};
 function tarifaElectro() { return (MOTOR === 2 && ST.electroTipo) ? (ST.params.electro_tarifa || ELECTRO_TARIFA_DEF) : null; }
 function _filaTarifaElectro(e) { var T = tarifaElectro(); return (T && e) ? (T.tipos[tipoElectro(e)] || null) : null; }
 function esJohnson(e) { return /JOHNSON|EAS/.test(String((e && e.marca) || '').toUpperCase()); }
@@ -2956,7 +2959,13 @@ function margenElectro(e) {
   var r = _filaTarifaElectro(e);
   return r ? (esJohnson(e) ? r[1] : r[2]) : (ST.params.margen_electro || 0);
 }
+// Coste real del aparato: a Johnson/EAS se le quita el descuento de compra de la tabla (si lo hay)
+function costeElectro(coste, e) {
+  var T = tarifaElectro(), d = (T && esJohnson(e)) ? (T.dtoJohnson || 0) : 0;
+  return d > 0 ? Math.round(coste * (1 - d / 100) * 100) / 100 : coste;
+}
 function pvpElectro(coste, e) {
+  coste = costeElectro(coste, e);
   var m = margenElectro(e)/100;
   if (m <= 0) return coste;
   if (ST.params.margen_modo === 'venta') return coste / (1 - Math.min(m,0.99));
@@ -4193,6 +4202,12 @@ function _rlPasoPrecioManual(gid) {
     celda.appendChild(tag);
   });
 }
+// v180: precio de la competencia apuntado a mano (con IVA, sin instalar) frente a tu aparato con IVA, sin instalación
+function textoCompetencia(e) {
+  var tuyo = Math.round(pvpElectro(e.coste, e) * 1.21), c = Math.round(e.comp || 0), d = tuyo - c;
+  return { caro: d > 0, txt: 'Tu aparato con IVA: ' + tuyo + ' € · competencia: ' + c + ' €' + (e.compDonde ? ' (' + e.compDonde + ')' : '')
+    + (d > 0 ? ' → vas ' + d + ' € por encima' : d < 0 ? ' → vas ' + (-d) + ' € por debajo' : ' → igual') };
+}
 function _rlPasoNotasElectro(gid) {
   try {
     var g = ST.groups.find(function(x){ return x.id === gid; });
@@ -4200,7 +4215,17 @@ function _rlPasoNotasElectro(gid) {
     var cont = document.getElementById('gl'+gid); if (!cont) return;
     var filas = cont.querySelectorAll('tbody tr');
     g.lines.forEach(function(l, i){
-      var fila = filas[i];
+      var fila = filas[i], ec = _findElectro(l);
+      if (fila && ec && ec.comp) {   // aviso solo en pantalla (no sale en el PDF)
+        var c2 = fila.querySelector('td:nth-child(2)');
+        if (c2 && !c2.querySelector('.ecomp-tag')) {
+          var tc = textoCompetencia(ec), dc = document.createElement('div');
+          dc.className = 'ecomp-tag';
+          dc.style.cssText = 'margin-top:2px;font-size:.72rem;border-radius:4px;padding:1px 6px;display:inline-block;' + (tc.caro ? 'background:#fde8e6;color:#b42318' : 'background:#e7f4ec;color:#2d6a4f');
+          dc.textContent = tc.txt;
+          c2.appendChild(dc);
+        }
+      }
       if (!fila || !l.notas) return;
       var celda = fila.querySelector('td:nth-child(2)');
       if (!celda || celda.querySelector('.enotas-tag')) return;
@@ -8141,10 +8166,11 @@ function _htmlTarifaElectro() {
   }).join('');
   return '<details style="margin-bottom:12px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff"'+(_tarifaElectroAbierta ? ' open' : '')+' ontoggle="_tarifaElectroAbierta=this.open">'
     +'<summary style="cursor:pointer;font-size:.86rem;font-weight:600">Instalación y margen por tipo de aparato</summary>'
-    +'<p style="font-size:.78rem;color:var(--muted);margin:6px 0">Instalación = fijo + minutos × €/hora (sin margen). El margen va sobre tu coste: Johnson/EAS se vende en tienda bastante por encima de tu compra; las otras marcas, poco. Los márgenes dejan el aparato en la media de las tiendas (2/12/2026).</p>'
+    +'<p style="font-size:.78rem;color:var(--muted);margin:6px 0">Instalación = fijo + minutos × €/hora (sin margen). El margen va sobre tu coste: las otras marcas quedan así en la media de las tiendas (2/12/2026); Johnson va al 15 % porque en la zona hay quien lo vende muy barato. El descuento de compra de Johnson se quita del coste antes del margen.</p>'
     +'<div style="display:flex;gap:12px;flex-wrap:wrap;font-size:.82rem;margin-bottom:6px">'
     +'<label>€/hora <input type="number" min="0" step="1" value="'+T.hora+'" style="width:64px;'+ip+'" onchange="setTarifaElectro(\'hora\',null,this.value)"></label>'
     +'<label>Fijo por aparato € <input type="number" min="0" step="1" value="'+T.fijo+'" style="width:64px;'+ip+'" onchange="setTarifaElectro(\'fijo\',null,this.value)"></label>'
+    +'<label title="Lo que EAS te descuenta sobre el precio de su web. En las facturas de 2026 solo sale el 1 % de pronto pago.">Dto. compra Johnson % <input type="number" min="0" max="60" step="1" value="'+(T.dtoJohnson||0)+'" style="width:56px;'+ip+'" onchange="setTarifaElectro(\'dtoJohnson\',null,this.value)"></label>'
     +(ST.params.electro_tarifa ? '<button class="btn bgh bsm" onclick="setTarifaElectro(null)">Volver a lo propuesto</button>' : '')+'</div>'
     +'<div style="overflow-x:auto"><table style="border-collapse:collapse;font-size:.8rem;width:100%"><thead><tr style="color:var(--muted);text-align:left">'
     +'<th style="padding:3px 4px">Tipo</th><th>Min</th><th style="text-align:right;padding:3px 6px">Instal.</th><th>Johnson %</th><th>Otras %</th></tr></thead><tbody>'+filas+'</tbody></table></div></details>';
@@ -8187,6 +8213,11 @@ function renderElectroEditor() {
         ? '<div><span style="'+lb+'">Instalaci\u00f3n \u00b7 margen (por tipo)</span><div style="'+est+';background:#f4f6f8;text-align:right">'+instElectro(e)+' \u20ac \u00b7 '+margenElectro(e)+' %</div></div>'
         : '<div><span style="'+lb+'">Instalaci\u00f3n \u20ac (cerrado)</span><input type="number" value="'+e.inst+'" step="1" onchange="updElectro('+i+',\'inst\',this.value)" style="'+est+';text-align:right"></div>')
       +'</div>'
+      +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:7px">'
+      +'<div><span style="'+lb+'">Competencia \u20ac (con IVA, sin instalar)</span><input type="number" value="'+(e.comp||'')+'" step="1" min="0" placeholder="lo que lo vende otra tienda" onchange="updElectro('+i+',\'comp\',this.value)" style="'+est+';text-align:right"></div>'
+      +'<div><span style="'+lb+'">D\u00f3nde y cu\u00e1ndo</span><input type="text" value="'+eh(e.compDonde||'')+'" placeholder="Tienda de Villacarrillo, 12/2026" onchange="updElectro('+i+',\'compDonde\',this.value)" style="'+est+'"></div>'
+      +'</div>'
+      +(e.comp ? '<div style="font-size:.76rem;margin:-2px 0 7px;color:'+(textoCompetencia(e).caro ? '#b42318' : '#2d6a4f')+'">'+eh(textoCompetencia(e).txt)+'</div>' : '')
       +'<div><span style="'+lb+'">Notas \u00b7 solo para ti, no salen en el PDF del cliente</span>'
       +'<input type="text" value="'+eh(e.notas||'')+'" placeholder="Negro econ\u00f3mico, XXL, integrable..." onchange="updElectro('+i+',\'notas\',this.value)" style="'+est+';background:#fffbe6"></div>'
       +'</div>';
@@ -8206,7 +8237,7 @@ function renderElectroEditor() {
 
 function updElectro(i, campo, val) {
   if (!ST.electro[i]) return;
-  var camposTexto = ['n','marca','modelo','notas'];
+  var camposTexto = ['n','marca','modelo','notas','compDonde'];
   ST.electro[i][campo] = (camposTexto.indexOf(campo)>=0) ? val : (parseFloat(val)||0);
   save(); renderElectroEditor();
   ST.groups.forEach(function(g){ if(g.tipo==='electro') renderLines(g.id); });
