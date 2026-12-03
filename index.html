@@ -288,6 +288,7 @@ body.bloq #ESTADO-AVISO { display:block; }
 /* v182: botón «Cerrar lista» fijo arriba en la lista de electro; aparatos que solo cambian de color unidos en uno (24 + 47 el 3/12, también colores de Activa que faltaban); precios de EAS revisados (2 placas bajan), 3 lavadoras Johnson y calientaplatos Teka CP 150 GS; Electro-Nova revisada (nunca más barata que Activa) */
 /* v183: notas de electro solo con la sigla ALMCE (antes «Activa · ALMCE», es la misma web ahoralamejorcompra.com); «más vendido nº X en <sección> de ALMCE» para que no se repita el puesto */
 /* v184: en la lista de electro, total con IVA arriba y debajo de dónde sale (compra + margen + instalación = sin IVA · con IVA), oculto en modo cliente salvo el total; botón «Solo instalación (aparato del cliente)» = instalación del tipo + 25 % (recCliente), precio cerrado en la línea; buscador y filtro por tipo en la lista de electro; en modo cliente el desplegable va sin notas y con IVA */
+/* v185: favoritos en la lista de electro (★, salen primero); «Comparar 3 gamas» de un tipo; «Conjuntos»: horno+placa+campana+lavavajillas+frigorífico de una marca por grupo (Teka/Balay/Bosch por defecto, o Johnson en 3 gamas), como grupos opcionales, siempre medidas estándar; «Conjunto más vendido» mezcla marcas (nº 1 de ALMCE por tipo) */
 /* v180: Johnson al 15 %, descuento de compra de Johnson y precio de la competencia por aparato */
 /* v179: electrodomésticos con instalación (minutos × €/hora + fijo) y margen por tipo, Johnson/EAS aparte; catálogo 2/12/2026 */
 /* v133: electrodomésticos con colores para elegir (un aparato por modelo) y catálogo completo de Johnson (124) */
@@ -379,7 +380,7 @@ body.bloq #ESTADO-AVISO { display:block; }
 </head>
 <body>
 <nav>
-  <div class="logo">&#x1FAB5; <span class="logo-name" id="NOMBRE-EMP">Presupuestos </span><span style="font-size:.79rem;opacity:.45;font-family:'DM Sans',sans-serif;font-weight:400;letter-spacing:.03em" id="APPVER">v184</span></div>
+  <div class="logo">&#x1FAB5; <span class="logo-name" id="NOMBRE-EMP">Presupuestos </span><span style="font-size:.79rem;opacity:.45;font-family:'DM Sans',sans-serif;font-weight:400;letter-spacing:.03em" id="APPVER">v185</span></div>
   <button onclick="go('b')" class="on" id="nb">Presupuesto</button>
   <button onclick="go('c')" id="nc" class="hide-cliente">Cat&#225;logo</button>
   <button onclick="go('s')" id="ns" class="hide-cliente">Configuraci&#243;n</button>
@@ -4607,6 +4608,8 @@ function renderAddFormElectroLibre(gid) {
       +'<div style="width:60px"><lbl>Ud.</lbl><input type="number" id="al-eund'+gid+'" value="1" min="1"></div>'
       +'<button class="btn bp" onclick="addLine('+gid+')">A\u00f1adir</button>'
       +'<button class="btn bgh bsm" onclick="openElectroEditor()" title="Editar lista">\u2699 Editar lista</button>'
+      +'<button class="btn bgh bsm" onclick="abrirConjuntosElectro('+gid+')" title="Horno, placa, campana, lavavajillas y frigorífico de una misma marca, en 3 gamas">➕ Conjuntos</button>'
+      +'<button class="btn bgh bsm" onclick="compararGamasElectro('+gid+')" title="Añade 3 grupos opcionales del tipo elegido (económica, media y alta) para que el cliente elija">⚖ Comparar 3 gamas</button>'
       +'<button class="btn bgh bsm" onclick="addInstCliente('+gid+')" title="El cliente trae el aparato: solo se cobra la instalaci\u00f3n de su tipo + 25 %">+ Solo instalaci\u00f3n (aparato del cliente)</button>'
       +'</div>';
   }
@@ -8242,6 +8245,7 @@ function renderElectroEditor() {
       +'<div style="display:flex;gap:8px;align-items:center;margin-bottom:7px">'
       +'<input type="text" value="'+eh(e.n)+'" placeholder="Tipo (Horno, Lavavajillas...)" onchange="updElectro('+i+',\'n\',this.value)" style="flex:1;font-weight:600;padding:6px 8px;font-size:.86rem;border:1px solid var(--line);border-radius:6px;min-width:0">'
       +'<span style="font-size:.82rem;color:var(--verde,#2d6a4f);font-weight:600;white-space:nowrap" title="Total con IVA e instalaci\u00f3n">'+_f(_civa)+' \u20ac <small style="font-weight:400">con IVA</small></span>'
+      +'<button class="hide-cliente" onclick="favElectro('+i+')" title="'+(e.fav ? 'Quitar de favoritos' : 'Favorito: sale el primero en el presupuesto')+'" style="border:1px solid '+(e.fav ? '#c9a227' : 'var(--line)')+';color:'+(e.fav ? '#c9a227' : '#999')+';background:#fff;border-radius:6px;padding:3px 8px;cursor:pointer;font-size:1rem;line-height:1">'+(e.fav ? '★' : '☆')+'</button>'
       +'<button class="hide-cliente" onclick="delElectro('+i+')" title="Eliminar" style="border:1px solid #d33;color:#d33;background:#fff;border-radius:6px;padding:4px 9px;cursor:pointer;font-size:.85rem">\u2715</button>'
       +'</div>' + desglose
       +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:7px">'
@@ -8283,6 +8287,129 @@ function renderElectroEditor() {
     +'<button class="btn bp bsm hide-cliente" style="margin-top:6px" onclick="addElectro()">+ A\u00f1adir electrodom\u00e9stico</button> '
     +'<button class="btn bgh bsm hide-cliente" style="margin-top:6px" onclick="actualizarCatalogoElectro()">\u21bb Actualizar cat\u00e1logo (2/12/2026)</button>';
   filtrarListaElectro();
+}
+// v185: favoritos (salen los primeros en el desplegable del presupuesto, con ★)
+function favElectro(i) {
+  var e = ST.electro[i]; if (!e) return;
+  if (e.fav) delete e.fav; else e.fav = 1;
+  var box = document.querySelector('#ELECTROMOD > div'), y = box ? box.scrollTop : 0;
+  save(); renderElectroEditor(); if (box) box.scrollTop = y;
+  ST.groups.forEach(function(g){ if (g.tipo === 'electro') filtrarElectro(g.id); });
+}
+// v185: comparar 3 gamas: 3 grupos opcionales (económica, media, alta) del tipo elegido, para que el cliente elija en el PDF
+function compararGamasElectro(gid) {
+  var t = document.getElementById('al-etipo'+gid), tipo = t && t.value;
+  if (!tipo) { toast('Elige arriba el tipo de aparato (Horno, Frigorífico…)'); return; }
+  var L = (ST.electro || []).map(function(e, i){ return {e: e, i: i, p: pvpElectro(e.coste, e) + instElectro(e)}; })
+    .filter(function(x){ return tipoElectro(x.e) === tipo && x.e.coste > 0 && !CONJ_RARO.test(_sinAcentos(x.e.n || '')); }).sort(function(a, b){ return a.p - b.p; });
+  if (L.length < 3) { toast('Hay menos de 3 aparatos de ese tipo en la lista'); return; }
+  // con favoritos del tipo, se eligen entre ellos si hay 3 o más
+  var F = L.filter(function(x){ return x.e.fav; }); if (F.length >= 3) L = F;
+  var pick = [L[0], L[Math.floor((L.length - 1) / 2)], L[Math.round((L.length - 1) * 0.85)]];
+  if (pick[1] === pick[2]) pick[2] = L[L.length - 1];
+  var nombres = ['económica', 'media', 'alta'];
+  pick.forEach(function(x, k){
+    var e = x.e, v = (e.variantes && e.variantes.length > 1) ? e.variantes[0] : null;
+    ST.groups.push({id:nid(), name: tipo + ' · opción ' + nombres[k], tipo:'electro', cal:'ENTRADA', ci:ST.groups.length % GCOLS.length, opcional:true, open:true,
+      casco:cascoNuevo(), herr:herrNuevo(),
+      lines:[{id:nid(), m:e.n + (v ? ' · ' + v[0] : ''), mo:'', med:'—', eIdx:x.i, marca:e.marca||'', modelo:(v ? v[1] : e.modelo)||'', notas:e.notas||'', color: v ? v[0] : undefined, und:1, extras:[], dif:0}]});
+  });
+  renderGroups(); upBan();
+  toast('3 opciones de ' + tipo.toLowerCase() + ' añadidas como opcionales (no suman al total) ✓');
+}
+// v185: CONJUNTOS de electro (misma marca dentro de cada grupo). Se arman con la lista de ahora: siempre con el precio al día.
+var CONJ_PIEZAS = [
+  {k:'horno', label:'Horno', tipos:['Horno'], def:'Horno'},
+  {k:'placa', label:'Placa', tipos:['Placa de inducción','Vitrocerámica','Placa de gas'], def:'Placa de inducción'},
+  {k:'campana', label:'Campana', tipos:['Campana decorativa','Campana integrada/extraíble','Campana de isla'], def:'Campana decorativa'},
+  {k:'lavav', label:'Lavavajillas', tipos:['Lavavajillas integrable 60','Lavavajillas integrable 45','Lavavajillas 60','Lavavajillas 45'], def:'Lavavajillas integrable 60'},
+  {k:'frigo', label:'Frigorífico', tipos:['Frigorífico','Frigorífico integrable'], def:'Frigorífico'}
+];
+var CONJ_MARCAS_DEF = ['TEKA', 'BALAY', 'BOSCH'];   // estudio 3/12/2026: las 3 tienen los 5 aparatos; Teka ≈1.030 €, Balay ≈1.440 €, Bosch ≈1.870 € de compra
+function abrirConjuntosElectro(gid) {
+  var m = document.getElementById('CONJMOD');
+  if (!m) { m = document.createElement('div'); m.id = 'CONJMOD'; document.body.appendChild(m);
+    m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9000;display:flex;align-items:center;justify-content:center;padding:12px'; }
+  var marcas = {}; (ST.electro || []).forEach(function(e){ if (e.marca && e.coste > 0) marcas[e.marca.toUpperCase()] = 1; });
+  var lm = Object.keys(marcas).sort();
+  var selM = function(id, def){ return '<select id="'+id+'" style="flex:1;padding:6px;border:1px solid var(--line);border-radius:6px">'+lm.map(function(b){ return '<option'+(b===def?' selected':'')+'>'+eh(b)+'</option>'; }).join('')+'</select>'; };
+  var fila = 'display:flex;gap:8px;align-items:center;margin-bottom:7px';
+  m.innerHTML = '<div style="background:#fff;border-radius:10px;max-width:480px;width:100%;max-height:92vh;overflow:auto;padding:16px 18px">'
+    +'<div style="font-family:\'DM Serif Display\',serif;font-size:1.1rem;margin-bottom:4px">&#x1F373; Conjuntos de electrodomésticos</div>'
+    +'<div style="font-size:.78rem;color:var(--muted);margin-bottom:12px">Cada conjunto es de una sola marca. Se añaden como grupos <b>opcionales</b> (no suman): cuando el cliente elija, quita «Opcional» al suyo.</div>'
+    +CONJ_PIEZAS.map(function(p){ return '<div style="'+fila+'"><label style="width:118px;font-size:.88rem"><input type="checkbox" id="cj-'+p.k+'" checked> '+p.label+'</label>'
+      +'<select id="cj-t-'+p.k+'" style="flex:1;padding:6px;border:1px solid var(--line);border-radius:6px">'+p.tipos.map(function(t){ return '<option'+(t===p.def?' selected':'')+'>'+eh(t)+'</option>'; }).join('')+'</select></div>'; }).join('')
+    +'<div style="border-top:1px solid var(--line);margin:12px 0 10px"></div>'
+    +'<div style="font-weight:600;font-size:.9rem;margin-bottom:6px">Marcas: 3 gamas</div>'
+    +'<div style="'+fila+'"><span style="width:118px;font-size:.88rem">Económica</span>'+selM('cj-m0', CONJ_MARCAS_DEF[0])+'</div>'
+    +'<div style="'+fila+'"><span style="width:118px;font-size:.88rem">Media</span>'+selM('cj-m1', CONJ_MARCAS_DEF[1])+'</div>'
+    +'<div style="'+fila+'"><span style="width:118px;font-size:.88rem">Alta</span>'+selM('cj-m2', CONJ_MARCAS_DEF[2])+'</div>'
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'
+    +'<button class="btn bp" onclick="crearConjuntosElectro('+gid+',false)">Crear 3 conjuntos de marcas</button>'
+    +'<button class="btn bgh" onclick="crearConjuntosElectro('+gid+',true)">Conjunto Johnson (3 gamas)</button>'
+    +'<button class="btn bgh" onclick="crearConjuntoMasVendido('+gid+')" title="El nº 1 en ventas de ALMCE de cada tipo, de cualquier marca">Conjunto más vendido (mezcla marcas)</button>'
+    +'<button class="btn bgh" style="margin-left:auto" onclick="document.getElementById(\'CONJMOD\').style.display=\'none\'">Cerrar</button></div></div>';
+  m.style.display = 'flex';
+}
+// Fuera de los conjuntos: medidas especiales (bajo encimera, sobremesa, 85 cm, placas de 30 cm, frigoríficos franceses/americanos o de 80 cm de ancho)
+var CONJ_RARO = /bajo encimera|table top|\b(8\d|30) ?cm\b|2 zonas|frances|4 puertas|american|side by side|x8\d(x|[.,]\d)/i;
+// Elige el aparato de una marca y tipo: gama 0 = el más barato, 1 = el del medio, 2 = alto (el más caro; en Johnson el del 85 %)
+function _conjElegir(marca, tipo, gama, johnson) {
+  var L = (ST.electro || []).map(function(e, i){ return {e: e, i: i}; })
+    .filter(function(x){ return String(x.e.marca || '').toUpperCase() === marca && tipoElectro(x.e) === tipo && x.e.coste > 0 && !CONJ_RARO.test(_sinAcentos(x.e.n || '')); })
+    .sort(function(a, b){ return a.e.coste - b.e.coste; });
+  if (!L.length) return null;
+  var F = L.filter(function(x){ return x.e.fav; }); if (F.length >= 3) L = F;   // si marcaste favoritos de ese tipo y marca, se elige entre ellos
+  var n = L.length - 1;
+  return L[gama === 0 ? 0 : gama === 1 ? Math.floor(n / 2) : (johnson ? Math.round(n * 0.85) : n)];
+}
+function crearConjuntosElectro(gid, johnson) {
+  var piezas = CONJ_PIEZAS.filter(function(p){ var c = document.getElementById('cj-'+p.k); return c && c.checked; })
+    .map(function(p){ return document.getElementById('cj-t-'+p.k).value; });
+  if (!piezas.length) { toast('Marca al menos un aparato'); return; }
+  var gamas = ['económico', 'medio', 'alto'], faltan = [];
+  [0, 1, 2].forEach(function(k){
+    var marca = johnson ? 'JOHNSON' : document.getElementById('cj-m'+k).value;
+    var lines = [];
+    piezas.forEach(function(tipo){
+      var x = _conjElegir(marca, tipo, k, johnson);
+      if (!x) { faltan.push(tipo + ' ' + marca); return; }
+      var e = x.e, v = (e.variantes && e.variantes.length > 1) ? e.variantes[0] : null;
+      lines.push({id:nid(), m:e.n + (v ? ' · ' + v[0] : ''), mo:'', med:'—', eIdx:x.i, marca:e.marca||'', modelo:(v ? v[1] : e.modelo)||'',
+                  notas:e.notas||'', color: v ? v[0] : undefined, und:1, extras:[], dif:0});
+    });
+    if (!lines.length) return;
+    var nom = marca.charAt(0) + marca.slice(1).toLowerCase();
+    ST.groups.push({id:nid(), name:'Conjunto ' + gamas[k] + ' · ' + nom, tipo:'electro', cal:'ENTRADA', ci:ST.groups.length % GCOLS.length,
+                    opcional:true, open:true, casco:cascoNuevo(), herr:herrNuevo(), lines:lines});
+  });
+  document.getElementById('CONJMOD').style.display = 'none';
+  renderGroups(); upBan();
+  var fl = faltan.filter(function(x, i){ return faltan.indexOf(x) === i; });
+  toast('3 conjuntos añadidos como opcionales' + (fl.length ? ' · sin: ' + fl.join(', ') : '') + ' ✓', fl.length ? 6000 : undefined);
+}
+// v185: conjunto mixto con lo más vendido de cada tipo en ALMCE (cualquier marca, medida estándar); si un tipo no tiene ranking, el del medio
+function crearConjuntoMasVendido(gid) {
+  var piezas = CONJ_PIEZAS.filter(function(p){ var c = document.getElementById('cj-'+p.k); return c && c.checked; })
+    .map(function(p){ return document.getElementById('cj-t-'+p.k).value; });
+  if (!piezas.length) { toast('Marca al menos un aparato'); return; }
+  var lines = [];
+  piezas.forEach(function(tipo){
+    var L = (ST.electro || []).map(function(e, i){ var m = String(e.notas || '').match(/más vendido nº (\d+)/); return {e: e, i: i, r: m ? +m[1] : 999}; })
+      .filter(function(x){ return tipoElectro(x.e) === tipo && x.e.coste > 0 && !CONJ_RARO.test(_sinAcentos(x.e.n || '')); });
+    if (!L.length) return;
+    var R = L.filter(function(x){ return x.r < 999; });
+    var x = R.length ? R.sort(function(a, b){ return a.r - b.r || a.e.coste - b.e.coste; })[0]
+                     : L.sort(function(a, b){ return a.e.coste - b.e.coste; })[Math.floor((L.length - 1) / 2)];
+    var e = x.e, v = (e.variantes && e.variantes.length > 1) ? e.variantes[0] : null;
+    lines.push({id:nid(), m:e.n + (v ? ' · ' + v[0] : ''), mo:'', med:'—', eIdx:x.i, marca:e.marca||'', modelo:(v ? v[1] : e.modelo)||'',
+                notas:e.notas||'', color: v ? v[0] : undefined, und:1, extras:[], dif:0});
+  });
+  if (!lines.length) { toast('No hay aparatos de esos tipos en la lista'); return; }
+  ST.groups.push({id:nid(), name:'Conjunto más vendido', tipo:'electro', cal:'ENTRADA', ci:ST.groups.length % GCOLS.length,
+                  opcional:true, open:true, casco:cascoNuevo(), herr:herrNuevo(), lines:lines});
+  document.getElementById('CONJMOD').style.display = 'none';
+  renderGroups(); upBan(); toast('Conjunto más vendido añadido como opcional ✓');
 }
 // v184: buscador de la lista de electro (varias palabras: todas deben salir; sin acentos)
 function filtrarListaElectro() {
@@ -8386,12 +8513,13 @@ function actualizarCatalogoElectro() {
 function _opcionesElectro(tipo) {
   return (ST.electro||[]).map(function(e, i){ return {e: e, i: i}; })
     .filter(function(x){ return !tipo || tipoElectro(x.e) === tipo; })
-    .sort(function(a, b){ return (a.e.coste||0) - (b.e.coste||0); })
+    .sort(function(a, b){ return ((b.e.fav ? 1 : 0) - (a.e.fav ? 1 : 0)) || ((a.e.coste||0) - (b.e.coste||0)); })   // v185: favoritos primero
     .map(function(x){
       var pvp = Math.round((pvpElectro(x.e.coste, x.e)+instElectro(x.e))*100)/100;
       var marca = x.e.marca ? x.e.marca.charAt(0) + x.e.marca.slice(1).toLowerCase() + ' \u00b7 ' : '';
       var nc = (x.e.variantes || []).length;
       // v184: en modo cliente, sin notas (son privadas) y con el precio con IVA
+      if (x.e.fav) marca = '★ ' + marca;
       if (_clienteMode) return '<option value="'+x.i+'">'+eh(marca + x.e.n)+(nc > 1 ? ' \u00b7 '+nc+' colores' : '')+' \u2014 '+(nc > 1 ? 'desde ' : '')+(pvp*(1+getIVA()/100)).toFixed(2)+'\u20ac con IVA</option>';
       return '<option value="'+x.i+'">'+eh(marca + x.e.n)+(nc > 1 ? ' \u00b7 '+nc+' colores' : '')+(x.e.notas?' \u00b7 '+eh(x.e.notas):'')+' \u2014 '+(nc > 1 ? 'desde ' : '')+pvp.toFixed(2)+'\u20ac</option>';
     }).join('');
