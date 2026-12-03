@@ -289,6 +289,7 @@ body.bloq #ESTADO-AVISO { display:block; }
 /* v183: notas de electro solo con la sigla ALMCE (antes «Activa · ALMCE», es la misma web ahoralamejorcompra.com); «más vendido nº X en <sección> de ALMCE» para que no se repita el puesto */
 /* v184: en la lista de electro, total con IVA arriba y debajo de dónde sale (compra + margen + instalación = sin IVA · con IVA), oculto en modo cliente salvo el total; botón «Solo instalación (aparato del cliente)» = instalación del tipo + 25 % (recCliente), precio cerrado en la línea; buscador y filtro por tipo en la lista de electro; en modo cliente el desplegable va sin notas y con IVA */
 /* v185: favoritos en la lista de electro (★, salen primero); «Comparar 3 gamas» de un tipo; «Conjuntos»: horno+placa+campana+lavavajillas+frigorífico de una marca por grupo (Teka/Balay/Bosch por defecto, o Johnson en 3 gamas), como grupos opcionales, siempre medidas estándar; «Conjunto más vendido» mezcla marcas (nº 1 de ALMCE por tipo) */
+/* v186: «Elige el cliente» en conjuntos y gamas opcionales (pasa a sumar y quita las otras opciones, g.comp); ◀ ▶ en líneas de electro para cambiar al modelo anterior/siguiente de su tipo y marca; aviso en el PDF «Elija una de estas opciones» */
 /* v180: Johnson al 15 %, descuento de compra de Johnson y precio de la competencia por aparato */
 /* v179: electrodomésticos con instalación (minutos × €/hora + fijo) y margen por tipo, Johnson/EAS aparte; catálogo 2/12/2026 */
 /* v133: electrodomésticos con colores para elegir (un aparato por modelo) y catálogo completo de Johnson (124) */
@@ -380,7 +381,7 @@ body.bloq #ESTADO-AVISO { display:block; }
 </head>
 <body>
 <nav>
-  <div class="logo">&#x1FAB5; <span class="logo-name" id="NOMBRE-EMP">Presupuestos </span><span style="font-size:.79rem;opacity:.45;font-family:'DM Sans',sans-serif;font-weight:400;letter-spacing:.03em" id="APPVER">v185</span></div>
+  <div class="logo">&#x1FAB5; <span class="logo-name" id="NOMBRE-EMP">Presupuestos </span><span style="font-size:.79rem;opacity:.45;font-family:'DM Sans',sans-serif;font-weight:400;letter-spacing:.03em" id="APPVER">v186</span></div>
   <button onclick="go('b')" class="on" id="nb">Presupuesto</button>
   <button onclick="go('c')" id="nc" class="hide-cliente">Cat&#225;logo</button>
   <button onclick="go('s')" id="ns" class="hide-cliente">Configuraci&#243;n</button>
@@ -4019,6 +4020,7 @@ function renderLines(gid) {
   _rlPasoDificultad(gid);
   _rlPasoDuplicar(gid);
   _rlPasoMoverLinea(gid);
+  _rlPasoCambiarElectro(gid);
   _rlPasoVarillas(gid);
   _rlPasoBisagrasPuerta(gid);
   _rlPasoBisagrasFrente(gid);
@@ -4129,6 +4131,40 @@ function _rlPasoDuplicar(gid) {
       delBtn.parentNode.insertBefore(dup, delBtn);
     }
   });
+}
+// v186: ◀ ▶ en las líneas de electro: el modelo anterior / siguiente del mismo tipo y marca (por precio, medidas estándar)
+function _rlPasoCambiarElectro(gid) {
+  var g = ST.groups.find(function(g){ return g.id === gid; }); if (!g || g.tipo !== 'electro') return;
+  g.lines.forEach(function(l){
+    if (l.soloInst) return;
+    var delBtn = document.querySelector('#gl'+gid+' button[onclick*="remLine('+gid+','+l.id+')"]');
+    if (!delBtn || delBtn.parentNode.querySelector('.ecamb')) return;
+    [[-1, '◀', 'Otro más barato (mismo tipo y marca)'], [1, '▶', 'Otro más caro (mismo tipo y marca)']].forEach(function(d){
+      var b = document.createElement('button');
+      b.className = 'btn bgh bsm ecamb'; b.innerHTML = d[1]; b.title = d[2];
+      b.style.cssText = 'margin-right:2px;padding:2px 5px';
+      b.setAttribute('onclick', 'cambiarElectroLinea('+gid+','+l.id+','+d[0]+')');
+      delBtn.parentNode.insertBefore(b, delBtn.parentNode.firstChild);
+    });
+  });
+}
+function cambiarElectroLinea(gid, lid, dir) {
+  var g = ST.groups.find(function(g){ return g.id === gid; }); if (!g) return;
+  var l = g.lines.find(function(x){ return x.id === lid; }); if (!l) return;
+  var e = _findElectro(l); if (!e) { toast('No encuentro ese aparato en la lista'); return; }
+  var base = (ST.electro || []).find(function(x){ return x.n === e.n && x.marca === e.marca; }) || e;
+  var tipo = tipoElectro(base), marca = String(base.marca || '').toUpperCase();
+  var L = (ST.electro || []).map(function(x, i){ return {e: x, i: i}; })
+    .filter(function(x){ return tipoElectro(x.e) === tipo && String(x.e.marca || '').toUpperCase() === marca && x.e.coste > 0 && !CONJ_RARO.test(_sinAcentos(x.e.n || '')); })
+    .sort(function(a, b){ return a.e.coste - b.e.coste; });
+  var k = L.findIndex(function(x){ return x.e === base; });
+  if (k < 0) k = L.findIndex(function(x){ return x.e.coste >= base.coste; });
+  var nx = L[k + dir];
+  if (!nx) { toast(dir < 0 ? 'Es el más barato de ' + marca + ' en ' + tipo.toLowerCase() : 'Es el más caro de ' + marca + ' en ' + tipo.toLowerCase()); return; }
+  var n = nx.e, v = (n.variantes && n.variantes.length > 1) ? (n.variantes.find(function(x){ return x[0] === l.color; }) || n.variantes[0]) : null;
+  l.m = n.n + (v ? ' · ' + v[0] : ''); l.eIdx = nx.i; l.marca = n.marca || ''; l.modelo = (v ? v[1] : n.modelo) || ''; l.notas = n.notas || ''; l.color = v ? v[0] : undefined;
+  renderLines(gid); upBan();
+  toast(l.m + ' — ' + (Math.round(unitPVP(l, g) * 100) / 100).toFixed(2) + ' €');
 }
 function _rlPasoMoverLinea(gid) {
   var g = ST.groups.find(function(g){return g.id===gid;}); if(!g) return;
@@ -4991,6 +5027,7 @@ function _pdfGenerar() {
   var _elecAp = !!(document.getElementById('F-ELECTRO-IVA') && document.getElementById('F-ELECTRO-IVA').checked);
   var _ivaG = getIVA();
   var electroCI = 0;
+  var _compVistos = {};   // v186: aviso «elija una opción» una vez por comparación
   var gh=ST.groups.filter(function(g){return g.lines.length;}).map(function(g){
     var col=GCOLS[g.ci],sub=0,subRaw=0;
     var ti=TIPOS[g.tipo||'muebles'];
@@ -5032,7 +5069,15 @@ function _pdfGenerar() {
     }).join('');
     var _neto = sub - descuentoGrupo(g, subRaw);  // V114: el descuento no se aplica a la instalación
     if (_opc) {} else if (_esElec) electroCI += _neto * _mul; else totalShown += _neto;
-    return '<div class="pft" style="border-bottom-color:'+col+'">'
+    // v186: antes de la primera opción de cada comparación (conjuntos / gamas), el aviso para el cliente
+    var _avisoOpc = '';
+    if (_opc && g.comp && !_compVistos[g.comp]) {
+      _compVistos[g.comp] = 1;
+      var _nOpc = ST.groups.filter(function(x){ return x.comp === g.comp && x.opcional && x.lines.length; }).length;
+      if (_nOpc > 1) _avisoOpc = '<div style="break-inside:avoid;page-break-inside:avoid;margin:14px 0 4px;padding:8px 12px;border-left:4px solid #c9a227;background:#fbf6e6;font-size:.86rem;color:#5a4a12">'
+        +'<b>Elija una de estas ' + _nOpc + ' opciones.</b> Los precios incluyen la instalación. No están sumados en el total: se añade la que usted elija.</div>';
+    }
+    return _avisoOpc + '<div class="pft" style="border-bottom-color:'+col+'">'
       +'<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:'+col+';margin-right:6px;vertical-align:middle"></span>'
       +eh(g.name)+' <span style="font-size:.77rem;color:#888;margin-left:4px">'+ti.label+' \u00b7 '+eh(calNom(g.cal))+'</span>'
       +(_opc?' <span style="font-size:.72rem;color:#8a6d1e;background:#fbf3dc;border:1px solid #e3cf95;border-radius:9px;padding:1px 8px;margin-left:6px">OPCIONAL \u00b7 no incluido en el total</span>':'')+'</div>'
@@ -8310,7 +8355,7 @@ function compararGamasElectro(gid) {
   var nombres = ['económica', 'media', 'alta'];
   pick.forEach(function(x, k){
     var e = x.e, v = (e.variantes && e.variantes.length > 1) ? e.variantes[0] : null;
-    ST.groups.push({id:nid(), name: tipo + ' · opción ' + nombres[k], tipo:'electro', cal:'ENTRADA', ci:ST.groups.length % GCOLS.length, opcional:true, open:true,
+    ST.groups.push({id:nid(), name: tipo + ' · opción ' + nombres[k], tipo:'electro', cal:'ENTRADA', ci:ST.groups.length % GCOLS.length, opcional:true, comp:'gama-'+tipo, open:true,
       casco:cascoNuevo(), herr:herrNuevo(),
       lines:[{id:nid(), m:e.n + (v ? ' · ' + v[0] : ''), mo:'', med:'—', eIdx:x.i, marca:e.marca||'', modelo:(v ? v[1] : e.modelo)||'', notas:e.notas||'', color: v ? v[0] : undefined, und:1, extras:[], dif:0}]});
   });
@@ -8381,7 +8426,7 @@ function crearConjuntosElectro(gid, johnson) {
     if (!lines.length) return;
     var nom = marca.charAt(0) + marca.slice(1).toLowerCase();
     ST.groups.push({id:nid(), name:'Conjunto ' + gamas[k] + ' · ' + nom, tipo:'electro', cal:'ENTRADA', ci:ST.groups.length % GCOLS.length,
-                    opcional:true, open:true, casco:cascoNuevo(), herr:herrNuevo(), lines:lines});
+                    opcional:true, comp:'conj', open:true, casco:cascoNuevo(), herr:herrNuevo(), lines:lines});
   });
   document.getElementById('CONJMOD').style.display = 'none';
   renderGroups(); upBan();
@@ -8407,7 +8452,7 @@ function crearConjuntoMasVendido(gid) {
   });
   if (!lines.length) { toast('No hay aparatos de esos tipos en la lista'); return; }
   ST.groups.push({id:nid(), name:'Conjunto más vendido', tipo:'electro', cal:'ENTRADA', ci:ST.groups.length % GCOLS.length,
-                  opcional:true, open:true, casco:cascoNuevo(), herr:herrNuevo(), lines:lines});
+                  opcional:true, comp:'conj', open:true, casco:cascoNuevo(), herr:herrNuevo(), lines:lines});
   document.getElementById('CONJMOD').style.display = 'none';
   renderGroups(); upBan(); toast('Conjunto más vendido añadido como opcional ✓');
 }
@@ -9420,8 +9465,25 @@ function _rgPasoOpcional() {
     lab.title = 'Opcional: sale en el PDF con su precio, pero no suma al total';
     lab.innerHTML = '<input type="checkbox"'+(g.opcional?' checked':'')+' onchange="toggleOpcional('+g.id+')"> Opcional';
     gac.parentNode.insertBefore(lab, gac);
+    // v186: en conjuntos y gamas a comparar, «Elige el cliente»: este pasa a sumar y se borran las otras opciones
+    if (g.opcional && g.comp) {
+      var eb = document.createElement('button');
+      eb.className = 'btn bp bsm opc-eleg'; eb.innerHTML = '✔ Elige el cliente';
+      eb.title = 'Este grupo pasa a sumar al total y se quitan las demás opciones de esta comparación';
+      eb.style.cssText = 'margin-right:6px;padding:3px 8px';
+      eb.setAttribute('onclick', 'elegirOpcionGrupo('+g.id+')');
+      gac.parentNode.insertBefore(eb, lab);
+    }
   });
   _aplicarInert();
+}
+function elegirOpcionGrupo(gid) {
+  var g = ST.groups.find(function(x){ return x.id === gid; }); if (!g || !g.comp) return;
+  var otros = ST.groups.filter(function(x){ return x !== g && x.comp === g.comp && x.opcional; });
+  if (!confirm('«' + g.name + '» pasa a sumar al total' + (otros.length ? ' y se quitan las otras ' + otros.length + ' opciones:\n• ' + otros.map(function(x){ return x.name; }).join('\n• ') : '') + '\n\n¿Seguir?')) return;
+  g.opcional = false; delete g.comp;
+  ST.groups = ST.groups.filter(function(x){ return otros.indexOf(x) < 0; });
+  renderGroups(); upBan(); toast('✔ ' + g.name + ' elegido');
 }
 
 // ══════════════════════════════════════════════════════════════════════
