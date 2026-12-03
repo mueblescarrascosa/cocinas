@@ -291,6 +291,7 @@ body.bloq #ESTADO-AVISO { display:block; }
 /* v185: favoritos en la lista de electro (★, salen primero); «Comparar 3 gamas» de un tipo; «Conjuntos»: horno+placa+campana+lavavajillas+frigorífico de una marca por grupo (Teka/Balay/Bosch por defecto, o Johnson en 3 gamas), como grupos opcionales, siempre medidas estándar; «Conjunto más vendido» mezcla marcas (nº 1 de ALMCE por tipo) */
 /* v186: «Elige el cliente» en conjuntos y gamas opcionales (pasa a sumar y quita las otras opciones, g.comp); ◀ ▶ en líneas de electro para cambiar al modelo anterior/siguiente de su tipo y marca; aviso en el PDF «Elija una de estas opciones» */
 /* v187: conjuntos con el mismo color (acabado inox/negro/blanco a elegir) y estilo (casilla rústico; si no, nunca rústico); placa según la gama (económica sin flex, media flex, alta flex y 90 cm solo con campana de 90); ◀ ▶ y comparar gamas respetan color y estilo */
+/* v188: ancho de campana 60/90 en conjuntos (del modelo si no lo dice el nombre); marcas recomendadas que lo tienen todo; los tuyos en uso que están en el catálogo toman su nombre y ficha */
 /* v180: Johnson al 15 %, descuento de compra de Johnson y precio de la competencia por aparato */
 /* v179: electrodomésticos con instalación (minutos × €/hora + fijo) y margen por tipo, Johnson/EAS aparte; catálogo 2/12/2026 */
 /* v133: electrodomésticos con colores para elegir (un aparato por modelo) y catálogo completo de Johnson (124) */
@@ -382,7 +383,7 @@ body.bloq #ESTADO-AVISO { display:block; }
 </head>
 <body>
 <nav>
-  <div class="logo">&#x1FAB5; <span class="logo-name" id="NOMBRE-EMP">Presupuestos </span><span style="font-size:.79rem;opacity:.45;font-family:'DM Sans',sans-serif;font-weight:400;letter-spacing:.03em" id="APPVER">v187</span></div>
+  <div class="logo">&#x1FAB5; <span class="logo-name" id="NOMBRE-EMP">Presupuestos </span><span style="font-size:.79rem;opacity:.45;font-family:'DM Sans',sans-serif;font-weight:400;letter-spacing:.03em" id="APPVER">v188</span></div>
   <button onclick="go('b')" class="on" id="nb">Presupuesto</button>
   <button onclick="go('c')" id="nc" class="hide-cliente">Cat&#225;logo</button>
   <button onclick="go('s')" id="ns" class="hide-cliente">Configuraci&#243;n</button>
@@ -8379,6 +8380,19 @@ function _encajaColor(e, tipo, color, estricto) {
   return null;
 }
 // Placa según la gama: económica sin flex y 3 zonas; media con flex de 60; alta flexinducción (90 cm solo si la campana es de 90)
+// v188: ancho de la campana en cm (del nombre o del código del modelo: Bosch DWB67 = 60, DWB97 = 90; Balay 3BC565 = 60). null si no se sabe
+function anchoCampana(e) {
+  var n = String(e.n || ''), mo = String(e.modelo || '').toUpperCase().replace(/\s+/g, ' ');
+  var m = n.match(/\b(\d{2,3}) ?CM\b/i); if (m) return +m[1];
+  var bsh = /^(BALAY|BOSCH|SIEMENS|NEFF)$/i.test(e.marca || '');
+  m = (mo + ' ' + n.toUpperCase()).match(/(?:^|[ /-])(45|50|52|60|70|80|90|100|120)(?:[^0-9]|$)/); if (m) return +m[1];
+  if (bsh) { m = mo.match(/^3B[A-Z](\d)(\d)/); if (m) return {5:52,6:60,7:70,8:80,9:90}[m[2]] || null;
+             m = mo.match(/^[A-Z]{2,3}(\d)/); if (m) return {6:60,7:70,8:80,9:90}[m[1]] || null; }
+  m = mo.match(/^[A-Z]{2,5}(\d)/); if (m && {5:1,6:1,7:1,9:1}[m[1]]) return +m[1] * 10;
+  m = mo.match(/(\d{3,})/); if (m) return {6:60,9:90}[m[1][0]] || null;
+  return null;
+}
+function _anchoEncaja(a, quiero) { return quiero === 60 ? (a >= 50 && a <= 60) : quiero === 90 ? (a >= 80 && a <= 90) : true; }
 function _prefPlaca(e, gama, campana90) {
   var s = _sinAcentos(String(e.n || '')).toUpperCase(), flex = /FLEX/.test(s), c90 = /\b90 ?CM\b/.test(s);
   if (c90 && !(gama === 2 && campana90)) return false;
@@ -8427,17 +8441,19 @@ function abrirConjuntosElectro(gid) {
   var marcas = {}; (ST.electro || []).forEach(function(e){ if (e.marca && e.coste > 0) marcas[e.marca.toUpperCase()] = 1; });
   var lm = Object.keys(marcas).sort();
   var sel = 'flex:1;padding:6px;border:1px solid var(--line);border-radius:6px';
-  var selM = function(id, def){ return '<select id="'+id+'" style="'+sel+'">'+lm.map(function(b){ return '<option'+(b===def?' selected':'')+'>'+eh(b)+'</option>'; }).join('')+'</select>'; };
+  var selM = function(id, def){ return '<select id="'+id+'" style="'+sel+'">'+lm.map(function(b){ return '<option value="'+eh(b)+'"'+(b===def?' selected':'')+'>'+eh(b)+'</option>'; }).join('')+'</select>'; };
   var fila = 'display:flex;gap:8px;align-items:center;margin-bottom:7px';
   m.innerHTML = '<div style="background:#fff;border-radius:10px;max-width:480px;width:100%;max-height:92vh;overflow:auto;padding:16px 18px">'
     +'<div style="font-family:\'DM Serif Display\',serif;font-size:1.1rem;margin-bottom:4px">&#x1F373; Conjuntos de electrodomésticos</div>'
     +'<div style="font-size:.78rem;color:var(--muted);margin-bottom:12px">Cada conjunto es de una sola marca, del mismo color y estilo. Se añaden como grupos <b>opcionales</b> (no suman): cuando el cliente elija, pulsa «✔ Elige el cliente» en el suyo.</div>'
-    +CONJ_PIEZAS.map(function(p){ return '<div style="'+fila+'"><label style="width:118px;font-size:.88rem"><input type="checkbox" id="cj-'+p.k+'" checked> '+p.label+'</label>'
-      +'<select id="cj-t-'+p.k+'" style="'+sel+'">'+p.tipos.map(function(t){ return '<option'+(t===p.def?' selected':'')+'>'+eh(t)+'</option>'; }).join('')+'</select></div>'; }).join('')
-    +'<div style="'+fila+'"><span style="width:118px;font-size:.88rem">Acabado</span><select id="cj-color" style="'+sel+'"><option value="inox" selected>Inox</option><option value="negro">Negro</option><option value="blanco">Blanco</option></select></div>'
-    +'<div style="'+fila+'"><label style="font-size:.88rem"><input type="checkbox" id="cj-rust"> Estilo rústico (horno, campana y gas rústicos)</label></div>'
+    +CONJ_PIEZAS.map(function(p){ return '<div style="'+fila+'"><label style="width:118px;font-size:.88rem"><input type="checkbox" id="cj-'+p.k+'" checked onchange="_conjRecomendar()"> '+p.label+'</label>'
+      +'<select id="cj-t-'+p.k+'" style="'+sel+'" onchange="_conjRecomendar()">'+p.tipos.map(function(t){ return '<option'+(t===p.def?' selected':'')+'>'+eh(t)+'</option>'; }).join('')+'</select></div>'; }).join('')
+    +'<div style="'+fila+'"><span style="width:118px;font-size:.88rem">Acabado</span><select id="cj-color" style="'+sel+'" onchange="_conjRecomendar()"><option value="inox" selected>Inox</option><option value="negro">Negro</option><option value="blanco">Blanco</option></select></div>'
+    +'<div style="'+fila+'"><label style="font-size:.88rem"><input type="checkbox" id="cj-rust" onchange="_conjRecomendar()"> Estilo rústico (horno, campana y gas rústicos)</label></div>'
+    +'<div style="'+fila+'"><span style="width:118px;font-size:.88rem">Ancho campana</span><select id="cj-ancho" style="'+sel+'" onchange="_conjRecomendar()"><option value="60" selected>60 cm</option><option value="90">90 cm</option><option value="">Cualquiera</option></select></div>'
     +'<div style="border-top:1px solid var(--line);margin:12px 0 10px"></div>'
     +'<div style="font-weight:600;font-size:.9rem;margin-bottom:6px">Marcas: 3 gamas</div>'
+    +'<div id="cj-rec" style="font-size:.76rem;color:var(--muted);margin:-2px 0 8px;line-height:1.35"></div>'
     +'<div style="'+fila+'"><span style="width:118px;font-size:.88rem">Económica</span>'+selM('cj-m0', CONJ_MARCAS_DEF[0])+'</div>'
     +'<div style="'+fila+'"><span style="width:118px;font-size:.88rem">Media</span>'+selM('cj-m1', CONJ_MARCAS_DEF[1])+'</div>'
     +'<div style="'+fila+'"><span style="width:118px;font-size:.88rem">Alta</span>'+selM('cj-m2', CONJ_MARCAS_DEF[2])+'</div>'
@@ -8447,11 +8463,54 @@ function abrirConjuntosElectro(gid) {
     +'<button class="btn bgh" onclick="crearConjuntoMasVendido('+gid+')" title="El nº 1 en ventas de ALMCE de cada tipo, de cualquier marca">Conjunto más vendido (mezcla marcas)</button>'
     +'<button class="btn bgh" style="margin-left:auto" onclick="document.getElementById(\'CONJMOD\').style.display=\'none\'">Cerrar</button></div></div>';
   m.style.display = 'flex';
+  _conjRecomendar();
+}
+// v188: marcas recomendadas: las que tienen TODOS los aparatos marcados con ese tipo, color, estilo y ancho de campana.
+// Se quedan Teka/Balay/Bosch si lo tienen todo; si no, otra completa de precio parecido. Johnson va aparte (su botón).
+function _conjRecomendar() {
+  var box = document.getElementById('cj-rec'); if (!box) return;
+  var piezas = _conjPiezas(), base = _conjOpciones();
+  var marcas = {}; (ST.electro || []).forEach(function(e){ if (e.marca && e.coste > 0) marcas[e.marca.toUpperCase()] = 1; });
+  var res = Object.keys(marcas).filter(function(b){ return b !== 'JOHNSON'; }).map(function(b){
+    var falta = [], duda = 0, total = 0;
+    piezas.forEach(function(t){
+      var o = {color: base.color, rustico: base.rustico, ancho: base.ancho, avisos: []};
+      var x = _conjElegir(b, t, 1, false, o);
+      // falta: no hay de ese tipo, o no en ese color / ancho / estilo; «revisa» = hay, pero el color o el ancho no consta
+      if (!x || o.avisos.some(function(a){ return a.indexOf('revisa') < 0; })) falta.push(t.toLowerCase());
+      else { total += x.e.coste; if (o.avisos.length) duda = 1; }
+    });
+    return {b: b, falta: falta, duda: duda, total: total};
+  });
+  var ok = res.filter(function(r){ return !r.falta.length; }).sort(function(a, b){ return a.total - b.total; });
+  // las de siempre (Teka, Balay, Bosch) se quedan si lo tienen todo; los huecos, con otra completa (barata / media / cara)
+  var elegidas = CONJ_MARCAS_DEF.map(function(d){ return ok.some(function(r){ return r.b === d; }) ? d : null; });
+  [0, 1, 2].forEach(function(k){
+    if (elegidas[k]) return;
+    var libres = ok.filter(function(r){ return elegidas.indexOf(r.b) < 0; });
+    elegidas[k] = libres.length ? (k === 0 ? libres[0] : k === 2 ? libres[libres.length - 1] : libres[Math.floor((libres.length - 1) / 2)]).b : CONJ_MARCAS_DEF[k];
+  });
+  var tot = function(b){ var r = ok.find(function(r){ return r.b === b; }); return r ? r.total : 1e9; };
+  elegidas.sort(function(x, y){ return tot(x) - tot(y); });   // económica la más barata, alta la más cara
+  [0, 1, 2].forEach(function(k){
+    var s = document.getElementById('cj-m' + k); if (!s) return;
+    if (elegidas[k]) s.value = elegidas[k];
+    Array.prototype.forEach.call(s.options, function(op){ var r = res.find(function(r){ return r.b === op.value; }); op.textContent = (r && !r.falta.length ? '✓ ' : '') + op.value; });
+  });
+  var nom = function(b){ return b.charAt(0) + b.slice(1).toLowerCase(); };
+  var txt = ok.length
+    ? '<b>Lo tienen todo</b> (✓, compra aprox. de la gama media): ' + ok.map(function(r){ return nom(r.b) + ' ' + Math.round(r.total) + ' €' + (r.duda ? ' (revisa color/ancho)' : ''); }).join(' · ')
+    : '<b>Ninguna marca tiene todo</b> con estas opciones: prueba otro color o ancho.';
+  var mal = [0, 1, 2].map(function(k){ return res.find(function(r){ return r.b === (document.getElementById('cj-m' + k) || {}).value && r.falta.length; }); }).filter(Boolean);
+  if (mal.length) txt += '<br>Ojo: ' + mal.map(function(r){ return nom(r.b) + ' no tiene ' + r.falta.join(', '); }).join('; ');
+  box.innerHTML = txt;
 }
 // Fuera de los conjuntos: medidas especiales (bajo encimera, sobremesa, 85 cm, placas de 30 cm, frigoríficos franceses/americanos o de 80 cm de ancho)
 var CONJ_RARO = /bajo encimera|table top|\b(8\d|30) ?cm\b|2 zonas|frances|4 puertas|american|side by side|x8\d(x|[.,]\d)/i;
 function _conjOpciones() {
-  return {color: (document.getElementById('cj-color') || {}).value || 'inox', rustico: !!(document.getElementById('cj-rust') || {}).checked};
+  var an = document.getElementById('cj-ancho');
+  return {color: (document.getElementById('cj-color') || {}).value || 'inox', rustico: !!(document.getElementById('cj-rust') || {}).checked,
+          ancho: an ? (+an.value || 0) : 0};
 }
 // Candidatos de un tipo (y marca, si se da) con el color y el estilo pedidos. Avisos en o.avisos.
 function _conjCandidatos(marca, tipo, o, gama) {
@@ -8463,6 +8522,12 @@ function _conjCandidatos(marca, tipo, o, gama) {
   var L = norm;
   if (o.rustico && /^(Horno|Campana|Placa de gas)/.test(tipo)) { if (rus.length) L = rus; else o.avisos.push(tipo + ' rústico ' + (marca || '')); }
   if (!L.length) L = base;
+  // v188: ancho de campana (60 o 90): primero las de ese ancho; si no hay, las de ancho desconocido (con aviso)
+  if (/^Campana/.test(tipo) && o.ancho) {
+    var A = L.filter(function(x){ var a = anchoCampana(x.e); return a && _anchoEncaja(a, o.ancho); });
+    if (!A.length) { A = L.filter(function(x){ return !anchoCampana(x.e); }); o.avisos.push(tipo + ' de ' + o.ancho + ' ' + (marca || '') + (A.length ? ' (revisa el ancho)' : '')); }
+    if (A.length) L = A;
+  }
   // color: primero los que tienen ese color; si no hay, los de color desconocido; si tampoco, se avisa
   var conV = function(arr, estricto){ return arr.map(function(x){ var c = _encajaColor(x.e, tipo, o.color, estricto); return c ? {e: x.e, i: x.i, v: c.v} : null; }).filter(Boolean); };
   var C = conV(L, true);
@@ -8492,7 +8557,7 @@ function _conjArmar(marca, piezas, gama, johnson, o) {
   orden.forEach(function(tipo){
     var x = _conjElegir(marca, tipo, gama, johnson, o);
     if (!x) { o.avisos.push(tipo + ' ' + marca); return; }
-    if (/^Campana/.test(tipo) && /\b90 ?CM\b/i.test(x.e.n || '')) o.campana90 = true;
+    if (/^Campana/.test(tipo) && (anchoCampana(x.e) || 0) >= 80) o.campana90 = true;
     porTipo[tipo] = _lineaConj(x, x.v);
   });
   return piezas.map(function(t){ return porTipo[t]; }).filter(Boolean);
@@ -8624,7 +8689,9 @@ function actualizarCatalogoElectro() {
       var e = L[i], deTarifa = _electroDeTarifa(e) || aCat[i];
       e.tipo = r[0]; e.marca = r[5]; delete e.fam;
       if (deTarifa) { e.n = r[4]; e.notas = r[6]; e.inst = r[3]; e.cat = 1; e.modelo = r[1]; e.coste = r[2]; e.variantes = vars; }
-      else { var v = vars && vars.find(function(v){ return v[1] === e.modelo; }); e.coste = v ? v[2] : r[2]; }   // lo tuyo: solo su precio
+      else {   // v188: lo tuyo que usa un presupuesto pero está en el catálogo toma su nombre y ficha (adiós «Lavavajillas Integrable 60» sin modelo); su instalación no cambia
+        e.n = r[4]; e.notas = r[6]; e.cat = 1; e.modelo = r[1]; e.coste = r[2]; e.variantes = vars;
+      }
     }
     else L.push({n: r[4], marca: r[5], modelo: r[1], coste: r[2], inst: r[3], notas: r[6], tipo: r[0], cat: 1, variantes: vars});
   });
