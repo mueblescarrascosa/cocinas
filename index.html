@@ -292,6 +292,7 @@ body.bloq #ESTADO-AVISO { display:block; }
 /* v186: «Elige el cliente» en conjuntos y gamas opcionales (pasa a sumar y quita las otras opciones, g.comp); ◀ ▶ en líneas de electro para cambiar al modelo anterior/siguiente de su tipo y marca; aviso en el PDF «Elija una de estas opciones» */
 /* v187: conjuntos con el mismo color (acabado inox/negro/blanco a elegir) y estilo (casilla rústico; si no, nunca rústico); placa según la gama (económica sin flex, media flex, alta flex y 90 cm solo con campana de 90); ◀ ▶ y comparar gamas respetan color y estilo */
 /* v188: ancho de campana 60/90 en conjuntos (del modelo si no lo dice el nombre); marcas recomendadas que lo tienen todo; los tuyos en uso que están en el catálogo toman su nombre y ficha */
+/* v189: las copias antiguas tuyas de aparatos que ya están en el catálogo (las usan presupuestos guardados) no salen en la lista ni en los desplegables */
 /* v180: Johnson al 15 %, descuento de compra de Johnson y precio de la competencia por aparato */
 /* v179: electrodomésticos con instalación (minutos × €/hora + fijo) y margen por tipo, Johnson/EAS aparte; catálogo 2/12/2026 */
 /* v133: electrodomésticos con colores para elegir (un aparato por modelo) y catálogo completo de Johnson (124) */
@@ -383,7 +384,7 @@ body.bloq #ESTADO-AVISO { display:block; }
 </head>
 <body>
 <nav>
-  <div class="logo">&#x1FAB5; <span class="logo-name" id="NOMBRE-EMP">Presupuestos </span><span style="font-size:.79rem;opacity:.45;font-family:'DM Sans',sans-serif;font-weight:400;letter-spacing:.03em" id="APPVER">v188</span></div>
+  <div class="logo">&#x1FAB5; <span class="logo-name" id="NOMBRE-EMP">Presupuestos </span><span style="font-size:.79rem;opacity:.45;font-family:'DM Sans',sans-serif;font-weight:400;letter-spacing:.03em" id="APPVER">v189</span></div>
   <button onclick="go('b')" class="on" id="nb">Presupuesto</button>
   <button onclick="go('c')" id="nc" class="hide-cliente">Cat&#225;logo</button>
   <button onclick="go('s')" id="ns" class="hide-cliente">Configuraci&#243;n</button>
@@ -4160,7 +4161,7 @@ function cambiarElectroLinea(gid, lid, dir) {
   var rus = esRustico(base), col = colorDe(l.color) || (coloresDe(base)[0] || {}).color || null;
   var L = (ST.electro || []).map(function(x, i){ return {e: x, i: i}; })
     .filter(function(x){ return tipoElectro(x.e) === tipo && String(x.e.marca || '').toUpperCase() === marca && x.e.coste > 0 && !CONJ_RARO.test(_sinAcentos(x.e.n || ''))
-      && esRustico(x.e) === rus && (x.e === base || _encajaColor(x.e, tipo, col, false)); })
+      && esRustico(x.e) === rus && (x.e === base || (!_electroTapado(x.e) && _encajaColor(x.e, tipo, col, false))); })
     .sort(function(a, b){ return a.e.coste - b.e.coste; });
   var k = L.findIndex(function(x){ return x.e === base; });
   if (k < 0) k = L.findIndex(function(x){ return x.e.coste >= base.coste; });
@@ -8285,6 +8286,7 @@ function renderElectroEditor() {
   var est = 'width:100%;padding:6px 7px;font-size:.84rem;border:1px solid var(--line);border-radius:6px;box-sizing:border-box';
   var lb = 'display:block;font-size:.66rem;color:var(--muted);margin-bottom:2px;text-transform:uppercase;letter-spacing:.02em';
   var cards = (ST.electro||[]).map(function(e, i){
+    if (_electroTapado(e)) return '';
     var pvp = Math.round((pvpElectro(e.coste, e)+instElectro(e))*100)/100;
     // v184: total con IVA arriba y de dónde sale, en una línea (compra + margen + instalación)
     var _iva = getIVA(), _ap = Math.round(pvpElectro(e.coste, e)*100)/100, _civa = Math.round(pvp*(1+_iva/100)*100)/100;
@@ -8393,6 +8395,13 @@ function anchoCampana(e) {
   return null;
 }
 function _anchoEncaja(a, quiero) { return quiero === 60 ? (a >= 50 && a <= 60) : quiero === 90 ? (a >= 80 && a <= 90) : true; }
+// v189: copia antigua tuya de un aparato que ya está en el catálogo: la usan presupuestos guardados (con su instalación),
+// así que no se borra, pero no sale en la lista ni en los desplegables (sin repetidos)
+function _electroTapado(e) {
+  if (!e || e.cat || !e.modelo) return false;
+  var m = String(e.modelo).toUpperCase();
+  return (ST.electro || []).some(function(x){ return x !== e && x.cat && (String(x.modelo || '').toUpperCase() === m || (x.variantes || []).some(function(v){ return String(v[1]).toUpperCase() === m; })); });
+}
 function _prefPlaca(e, gama, campana90) {
   var s = _sinAcentos(String(e.n || '')).toUpperCase(), flex = /FLEX/.test(s), c90 = /\b90 ?CM\b/.test(s);
   if (c90 && !(gama === 2 && campana90)) return false;
@@ -8409,7 +8418,7 @@ function compararGamasElectro(gid) {
   var t = document.getElementById('al-etipo'+gid), tipo = t && t.value;
   if (!tipo) { toast('Elige arriba el tipo de aparato (Horno, Frigorífico…)'); return; }
   var L = (ST.electro || []).map(function(e, i){ return {e: e, i: i, p: pvpElectro(e.coste, e) + instElectro(e)}; })
-    .filter(function(x){ return tipoElectro(x.e) === tipo && x.e.coste > 0 && !CONJ_RARO.test(_sinAcentos(x.e.n || '')) && !esRustico(x.e); })
+    .filter(function(x){ return tipoElectro(x.e) === tipo && x.e.coste > 0 && !CONJ_RARO.test(_sinAcentos(x.e.n || '')) && !esRustico(x.e) && !_electroTapado(x.e); })
     .sort(function(a, b){ return a.p - b.p; });
   if (L.length < 3) { toast('Hay menos de 3 aparatos de ese tipo en la lista'); return; }
   // con favoritos del tipo, se eligen entre ellos si hay 3 o más
@@ -8515,7 +8524,7 @@ function _conjOpciones() {
 // Candidatos de un tipo (y marca, si se da) con el color y el estilo pedidos. Avisos en o.avisos.
 function _conjCandidatos(marca, tipo, o, gama) {
   var base = (ST.electro || []).map(function(e, i){ return {e: e, i: i}; })
-    .filter(function(x){ return (!marca || String(x.e.marca || '').toUpperCase() === marca) && tipoElectro(x.e) === tipo && x.e.coste > 0 && !CONJ_RARO.test(_sinAcentos(x.e.n || '')); });
+    .filter(function(x){ return (!marca || String(x.e.marca || '').toUpperCase() === marca) && tipoElectro(x.e) === tipo && x.e.coste > 0 && !CONJ_RARO.test(_sinAcentos(x.e.n || '')) && !_electroTapado(x.e); });
   if (!base.length) return [];
   // estilo: lo rústico solo en conjuntos rústicos; en los rústicos, horno/campana/gas rústicos si los hay
   var rus = base.filter(function(x){ return esRustico(x.e); }), norm = base.filter(function(x){ return !esRustico(x.e); });
@@ -8704,7 +8713,7 @@ function actualizarCatalogoElectro() {
 // Desplegable en dos pasos: al cambiar el tipo, solo sus aparatos, de barato a caro
 function _opcionesElectro(tipo) {
   return (ST.electro||[]).map(function(e, i){ return {e: e, i: i}; })
-    .filter(function(x){ return !tipo || tipoElectro(x.e) === tipo; })
+    .filter(function(x){ return (!tipo || tipoElectro(x.e) === tipo) && !_electroTapado(x.e); })
     .sort(function(a, b){ return ((b.e.fav ? 1 : 0) - (a.e.fav ? 1 : 0)) || ((a.e.coste||0) - (b.e.coste||0)); })   // v185: favoritos primero
     .map(function(x){
       var pvp = Math.round((pvpElectro(x.e.coste, x.e)+instElectro(x.e))*100)/100;
