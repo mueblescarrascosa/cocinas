@@ -125,6 +125,12 @@ select:disabled{background:var(--bg);color:var(--muted);cursor:not-allowed}
 .pfpago{margin-top:14px;padding:12px 14px;background:#f8f6f0;border-radius:8px;font-size:.84rem}
 .exdesc{font-size:.74rem;color:var(--muted);line-height:1.35;margin-top:2px;font-weight:400}
 .exdesc-caja{margin:6px 0 10px;padding:7px 10px;background:#f4f1ea;border-radius:7px;color:var(--ink2)}
+.exdesc::after{content:"";display:block;clear:both}
+.exfoto{float:left;width:52px;height:52px;object-fit:cover;border-radius:6px;margin:1px 8px 2px 0;background:#fff;border:1px solid #e3ddd0;cursor:zoom-in}
+.exdesc-caja .exfoto{width:72px;height:72px}
+#EXFOTOV{position:fixed;inset:0;z-index:9999;background:rgba(20,18,15,.88);display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}
+#EXFOTOV img{max-width:100%;max-height:80vh;border-radius:8px;background:#fff}
+.exfotov-x{color:#fff;margin-top:10px;font-size:.9rem}
 .pfimg{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 0}
 .pfimg img{max-width:100%;max-height:225mm;object-fit:contain;border-radius:6px;display:block}
 @media print{
@@ -386,7 +392,7 @@ body.bloq #ESTADO-AVISO { display:block; }
 </head>
 <body>
 <nav>
-  <div class="logo">&#x1FAB5; <span class="logo-name" id="NOMBRE-EMP">Presupuestos </span><span style="font-size:.79rem;opacity:.45;font-family:'DM Sans',sans-serif;font-weight:400;letter-spacing:.03em" id="APPVER">v190</span></div>
+  <div class="logo">&#x1FAB5; <span class="logo-name" id="NOMBRE-EMP">Presupuestos </span><span style="font-size:.79rem;opacity:.45;font-family:'DM Sans',sans-serif;font-weight:400;letter-spacing:.03em" id="APPVER">v191</span></div>
   <button onclick="go('b')" class="on" id="nb">Presupuesto</button>
   <button onclick="go('c')" id="nc" class="hide-cliente">Cat&#225;logo</button>
   <button onclick="go('s')" id="ns" class="hide-cliente">Configuraci&#243;n</button>
@@ -4840,7 +4846,7 @@ var DESC_EXTRAS = [
   [/ESTERILLA/, 'Alfombrilla antideslizante para el fondo del cajón: nada se mueve al abrir y cerrar. Se vende por metros.'],
   [/BANDEJA ESCURREAGUAS/, 'Bandeja de plástico que recoge el agua que gotea de los platos (bajo el escurreplatos).'],
   [/SOPORTE COPAS/, 'Soporte para colgar las copas boca abajo (sencillo o doble).'],
-  [/SOPORTE PLATOS/, 'Organizador para guardar los platos de pie, separados y sin que choquen.'],
+  [/SOPORTE PLATOS|PLATERO/, 'Organizador para guardar los platos de pie, separados y sin que choquen.'],
   [/SOPORTE PA[ÑN]OS/, 'Barras que salen hacia fuera para tender los paños de cocina dentro del mueble.'],
   [/SOPORTE ESPECIAS|ESPECIERO/, 'Organizador para el cajón donde los botes de especias van tumbados y se lee la etiqueta de un vistazo.'],
   [/SOPORTE ROLLOS|PORTARROLLOS/, 'Soporte para los rollos de papel de cocina, aluminio y film dentro del cajón.'],
@@ -4854,14 +4860,15 @@ var DESC_EXTRAS = [
   [/BANDEJA (MULTIUSOS|SEMICIRCULAR) VARILLAS/, 'Bandeja de varilla para dentro del mueble (la semicircular, para muebles de rincón).'],
   [/ACCESORIO DE LIMPIEZA/, 'Soporte extraíble para la escoba, la fregona y los productos de limpieza.'],
   // Cubos de basura (modelos)
-  [/L[IÍ]NEA 245|ELIO|LOMBARDO|ALDO|580 PLUS|ECOL[OÓ]GICO|JERKO/, 'Cubo de basura de reciclaje para dentro del mueble: sale hacia fuera al abrir (los litros y cubetas, en el nombre).'],
+  [/L[IÍ]NEA 245|\bELIO\b|LOMBARDO|\bALDO\b|580 PLUS|ECOL[OÓ]GICO|JERKO|\d+ ?\+ ?\d+ ?L\b/, 'Cubo de basura de reciclaje para dentro del mueble: sale hacia fuera al abrir (los litros y cubetas, en el nombre).'],
   [/PARA PUERTA/, 'Cubo de basura que va colgado por dentro de la puerta del mueble del fregadero: se abre la tapa al abrir la puerta.'],
   // Pies, patas y soportes de balda
   [/PIE DE BARRA/, 'Pie metálico para sujetar una barra o la punta de una península (82 cm de alto).'],
   [/PATA AITANA/, 'Pata metálica de diseño para mesas o barras.'],
   [/NIVELADOR/, 'Pata regulable en altura para nivelar un mueble o una barra.'],
   [/SOPORTE OCULTO|TRIADE/, 'Soporte que queda escondido dentro de la balda: parece que la balda flota en la pared.'],
-  [/PELICANO|CUBE/, 'Soporte visto para baldas de pared, de diseño (Pelícano o Cube).'],
+  [/SOPORTE BALDA/, 'Soportes para baldas vistas en la pared (estantes sin mueble). Pueden ir ocultos o a la vista.'],
+  [/PELICANO|\bCUBE\b/, 'Soporte visto para baldas de pared, de diseño (Pelícano o Cube).'],
   // Dentro de los cajones
   [/CUBERTERO/, 'Bandeja con huecos para ordenar los cubiertos dentro del cajón.'],
   [/FONDO MADERA PERFORADO/, 'Fondo de madera con agujeros y tacos que se colocan donde quieras para sujetar platos y fuentes dentro del cajón.'],
@@ -4876,7 +4883,7 @@ var DESC_EXTRAS = [
   [/BANDEJA GIRATORIA/, 'Bandejas redondas que giran (como un carrusel) dentro del mueble de rincón, para llegar a todo.'],
   [/BANDEJA DESLIZANTE/, 'Bandeja que sale hacia fuera en un mueble de puerta, para coger lo del fondo sin agacharse.'],
   [/DESPENSERO/, 'Columna de despensa con baldas de varilla que salen enteras hacia fuera al abrir: se ve todo de un vistazo.'],
-  [/CARRITO BUTANO/, 'Soporte con ruedas para la bombona de butano dentro del mueble: se saca y se mete sin esfuerzo.'],
+  [/CARRITO BUTANO|BOMBONA/, 'Carrito o plataforma para la bombona de butano dentro del mueble: se saca y se mete sin esfuerzo.'],
   [/BANDEJA FONDO FREGADERO/, 'Bandeja para el fondo del mueble del fregadero: lo protege del agua si gotea el grifo o el sifón.'],
   [/ESCURREPLATOS/, 'Escurreplatos de acero dentro del mueble alto que va encima del fregadero: los platos se secan sin verse.'],
   [/PROTECTOR COSTADO/, 'Lámina de aluminio para el lateral del mueble que va junto al horno o al lavavajillas: lo protege del calor y del vapor.'],
@@ -4892,7 +4899,6 @@ var DESC_EXTRAS = [
   [/^PUSH|\bPUSH\b/, 'Apertura sin tirador: la puerta o el cajón se abre al empujarlo un poco.'],
   [/BANDEJA EXTRA[IÍ]BLE/, 'Bandeja que sale hacia fuera dentro del mueble, por ejemplo para usar un aparato pequeño y volver a guardarlo.'],
   [/ESCUADRA ABATIBLE/, 'Pareja de escuadras metálicas que se pliegan: para una mesa o barra abatible que se baja cuando no se usa.'],
-  [/SOPORTE BALDA/, 'Soportes para baldas vistas en la pared (estantes sin mueble). Pueden ir ocultos o a la vista.'],
   // Encimera
   [/AGUJERO/, 'Hacer en la encimera el hueco para la placa o el fregadero.'],
   [/COLOCACI[OÓ]N ENCIMERA/, 'Montaje de la encimera en la obra.'],
@@ -4911,7 +4917,7 @@ var DESC_EXTRAS = [
   [/1 METRO/, 'Tirador largo (barra de hasta 1 metro) que se corta a medida de la puerta.'],
   [/PREMIUM/, 'Tirador de gama alta: más pesado, mejor acabado.'],
   [/ECON[OÓ]MICO/, 'Tirador sencillo y barato, para ajustar precio.'],
-  [/FORMA|VECTOR/, 'Tirador de diseño (modelos Forma o Vector).'],
+  [/\bFORMA\b|VECTOR/, 'Tirador de diseño (modelos Forma o Vector).', /TIRADOR/],
   // Fregaderos y grifo
   [/GRIFO/, 'Grifo monomando sencillo para el fregadero.'],
   [/BAJO ENCIMERA/, 'Fregadero que se pega por debajo de la encimera: el borde no se ve y se limpia arrastrando hacia dentro.'],
@@ -4925,17 +4931,19 @@ var DESC_EXTRAS = [
   [/ENCASTRE/, 'Cubo de basura metido en la encimera con tapa: se tira la basura directamente desde arriba.'],
   // Luz y enchufes
   [/FOCO CORNER/, 'Foco LED pequeño para el rincón, debajo de los muebles altos.'],
-  [/FOCO POLAR/, 'Juego de 3 focos LED redondos para debajo de los muebles altos: iluminan la encimera.'],
-  [/REGLETA/, 'Tira de luz LED para dentro de un mueble (por ejemplo una vitrina o una despensa).'],
+  [/FOCO POLAR/, 'Focos LED planos para debajo de los muebles altos: iluminan la encimera (en juegos de 1, 2 o 3 focos).'],
+  [/REGLETA.*BAJO MUEBLE/, 'Regleta de luz LED que va debajo de los muebles altos: ilumina la encimera.', /ILUMINACI/],
+  [/REGLETA CAJ/, 'Luz LED para dentro del cajón que se enciende sola al abrirlo (con sensor).', /ILUMINACI/],
+  [/REGLETA/, 'Tira de luz LED para dentro de un mueble (por ejemplo una vitrina o una despensa).', /ILUMINACI/],
   [/VOLTA/, 'Enchufes que se esconden en la encimera y suben al pulsarlos (modelo Volta).'],
   [/TWIST/, 'Enchufe que se esconde en la encimera y sale al girarlo (modelo Twist).'],
   // Copete y zócalo
-  [/MEDIA LUNA/, 'Copete redondeado (media caña) entre la encimera y la pared: no se acumula suciedad en la esquina.'],
-  [/MINIMALISTA/, 'Copete fino y recto entre la encimera y la pared, casi no se ve.'],
-  [/RECTANGULAR/, 'Copete recto clásico entre la encimera y la pared.'],
-  [/A JUEGO CON ENCIMERA/, 'Copete del mismo material y color que la encimera.'],
-  [/PET ALTO/, 'Zócalo forrado en PET (el mismo acabado mate de los frentes) de 10 cm de alto.'],
-  [/ALTO 10|ALTO 15/, 'Zócalo de esa altura (en cm) que tapa el hueco entre los muebles bajos y el suelo.'],
+  [/MEDIA LUNA/, 'Copete redondeado (media caña) entre la encimera y la pared: no se acumula suciedad en la esquina.', /COPETE/],
+  [/MINIMALISTA/, 'Copete fino y recto entre la encimera y la pared, casi no se ve.', /COPETE/],
+  [/RECTANGULAR/, 'Copete recto clásico entre la encimera y la pared.', /COPETE/],
+  [/A JUEGO CON ENCIMERA/, 'Copete del mismo material y color que la encimera.', /COPETE/],
+  [/PET ALTO/, 'Zócalo forrado en PET (el mismo acabado mate de los frentes) de 10 cm de alto.', /Z[OÓ]CALO/],
+  [/ALTO 10|ALTO 15/, 'Zócalo de esa altura (en cm) que tapa el hueco entre los muebles bajos y el suelo.', /Z[OÓ]CALO/],
 ];
 var DESC_CAT_EXTRAS = {
   'COPETE': 'Pieza que sube un poco por la pared detrás de la encimera: no deja pasar el agua y protege la pared.',
@@ -4967,17 +4975,92 @@ function descExtra(nombre, cat) {
   if (/^EXTRACCI/.test(c)) return 'Tubos y piezas para sacar el humo de la campana a la calle.';
   return '';
 }
+// Fotos de los extras (img/extras/, sacadas de los catálogos de los proveedores). Solo donde la foto es de verdad ese producto.
+// [nombre, archivo, categoría opcional]: gana la primera que encaja, como en DESC_EXTRAS.
+var FOTO_EXTRAS = [
+  [/DE PARED|ABATIBLE/, '', /GRIFO/],
+  [/[OÓ]SMOSIS/, 'grifo-osmosis', /GRIFO/],
+  [/EXTRA[IÍ]BLE/, 'grifo-extraible', /GRIFO/],
+  [/./, 'grifo', /GRIFO/],
+  [/GRIFO/, 'grifo'],
+  [/BAJO ENCIMERA/, 'fregadero-bajo-encimera'],
+  [/ESCURRIDOR/, 'fregadero-escurridor'],
+  [/2 SENOS/, 'fregadero-2-senos'],
+  [/1 SENO/, 'fregadero-bajo-encimera'],
+  [/GOLA/, 'gola'],
+  [/INTEGRADO/, '', /TIRADOR/],
+  [/PREMIUM|ECON[OÓ]MICO|1 METRO|\bFORMA\b|VECTOR/, 'tirador', /TIRADOR/],
+  [/VOLTA/, 'enchufe-volta'],
+  [/TWIST/, 'enchufe-twist'],
+  [/FOCO CORNER/, 'foco-pequeno'],
+  [/FOCO POLAR/, 'foco-led'],
+  [/REGLETA CAJ/, 'cajon-led', /ILUMINACI/],
+  [/REGLETA/, 'regleta-led', /ILUMINACI/],
+  [/ENCASTRE/, 'cubo-encastre'],
+  [/CUBO PUERTA|PARA PUERTA/, 'cubo-puerta'],
+  [/METROPOLIS|PARA CAJ[OÓ]N|L[IÍ]NEA 245|\bELIO\b|LOMBARDO|\bALDO\b|580 PLUS|ECOL[OÓ]GICO|JERKO|\d+ ?\+ ?\d+ ?L\b/, 'cubo-cajon'],
+  [/BOTELLERO/, 'botellero'],
+  [/PANERO/, 'panero'],
+  [/CESTO BAJO FREGADERO/, 'cesto-bajo-fregadero'],
+  [/CESTO MULTIUSOS|BANDEJA (MULTIUSOS|SEMICIRCULAR) VARILLAS/, 'cesto-multiusos'],
+  [/SOPORTE COPAS/, 'soporte-copas'],
+  [/SOPORTE PA[ÑN]OS/, 'soporte-panos'],
+  [/SOPORTE ESPECIAS|ESPECIERO|PORTACUCHILLOS|SOPORTE ROLLOS|PORTARROLLOS|GAVETA DORA|BANDEJA CAJ[OÓ]N MULTIUSO/, 'organizador-cajon'],
+  [/CUBERTERO/, 'cubertero'],
+  [/LED Y 2 CAJ|CAJ[OÓ]N CON LED/, 'cajon-led'],
+  [/CAJ[OÓ]N ANTRACITA|^ANTRACITA$/, 'cajon-antracita'],
+  [/HIDDEN CORNER/, 'hidden-corner'],
+  [/BANDEJA GIRATORIA/, 'bandeja-giratoria'],
+  [/BANDEJA DESLIZANTE|BANDEJA EXTRA[IÍ]BLE/, 'bandeja-extraible'],
+  [/BANDEJA FONDO FREGADERO/, 'bandeja-fregadero'],
+  [/DESPENSERO/, 'despensero'],
+  [/ESCURREPLATOS/, 'escurreplatos'],
+  [/FREEFOLD/, 'freefold'],
+  [/FREESLIDE/, 'freeslide'],
+  [/FREESWING/, 'freeswing'],
+  [/FREESPACE/, 'freespace'],
+  [/ESCAMOTEABLE/, 'escamoteable'],
+  [/ESCUADRA ABATIBLE/, 'escuadra-abatible'],
+  [/SOPORTE OCULTO|TRIADE|SOPORTE BALDA/, 'soporte-oculto'],
+  [/PIE DE BARRA|PATA AITANA/, 'pata-barra']
+];
+function fotoExtra(nombre, cat) {
+  var n = String(nombre || '').toUpperCase().trim(), c = String(cat || '').toUpperCase().trim();
+  if (!n) return '';
+  for (var i = 0; i < FOTO_EXTRAS.length; i++) {
+    var r = FOTO_EXTRAS[i];
+    if (r[2] && !r[2].test(c)) continue;
+    if (r[0].test(n)) return r[1] ? 'img/extras/' + r[1] + '.webp' : '';
+  }
+  return '';
+}
+function _fotoExtraHtml(nombre, cat) {
+  var f = fotoExtra(nombre, cat);
+  return f ? '<img class="exfoto" src="' + f + '" alt="Foto" loading="lazy" title="Ver la foto en grande" onclick="verFotoExtra(this.src,event)" onerror="this.remove()">' : '';
+}
+// Foto en grande encima de todo; se cierra tocando en cualquier sitio
+function verFotoExtra(src, ev) {
+  if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+  var v = document.getElementById('EXFOTOV');
+  if (!v) {
+    v = document.createElement('div'); v.id = 'EXFOTOV';
+    v.innerHTML = '<img alt="Foto del extra"><div class="exfotov-x">Toca para cerrar</div>';
+    v.onclick = function () { v.style.display = 'none'; };
+    document.body.appendChild(v);
+  }
+  v.querySelector('img').src = src; v.style.display = 'flex';
+}
 function _descExtraHtml(nombre, cat) {
-  var d = descExtra(nombre, cat);
-  return d ? '<div class="exdesc">' + eh(d) + '</div>' : '';
+  var d = descExtra(nombre, cat), f = _fotoExtraHtml(nombre, cat);
+  return (d || f) ? '<div class="exdesc">' + f + eh(d) + '</div>' : '';
 }
 // Debajo de los desplegables del grupo Extras: qué es lo elegido (el artículo o, si no, la categoría)
 function mostrarDescExtra(gid) {
   var box = document.getElementById('aexd' + gid); if (!box) return;
   var cat = (document.getElementById('am' + gid) || {}).value || '', art = (document.getElementById('amo' + gid) || {}).value || '';
-  var d = descExtra(art, cat);
-  box.textContent = d ? '\u2139\ufe0f ' + d : '';
-  box.style.display = d ? '' : 'none';
+  var d = descExtra(art, cat), f = _fotoExtraHtml(art, cat);
+  box.innerHTML = f + (d ? '\u2139\ufe0f ' + eh(d) : '');
+  box.style.display = (d || f) ? '' : 'none';
 }
 document.addEventListener('change', function (e) {
   var m = /^amo?(\d+)$/.exec((e.target && e.target.id) || ''); if (!m) return;
