@@ -169,6 +169,7 @@ select:disabled{background:var(--bg);color:var(--muted);cursor:not-allowed}
 .toast.on{opacity:1;transform:translateY(0)}
 .fb{display:flex;justify-content:space-between;align-items:center}
 .mut{color:var(--muted);font-size:.81rem}
+.glosa-mue{margin:8px 0 4px;font-size:.88rem;color:#3d3d5c}.glosa-mue summary{cursor:pointer;font-weight:600}.glosa-mue p{margin:6px 0 0;line-height:1.6}
 
 /* Menús desplegables del banner */
 .menu-wrap { position: relative; display: inline-block; }
@@ -392,7 +393,7 @@ body.bloq #ESTADO-AVISO { display:block; }
 </head>
 <body>
 <nav>
-  <div class="logo">&#x1FAB5; <span class="logo-name" id="NOMBRE-EMP">Presupuestos </span><span style="font-size:.79rem;opacity:.45;font-family:'DM Sans',sans-serif;font-weight:400;letter-spacing:.03em" id="APPVER">v191</span></div>
+  <div class="logo">&#x1FAB5; <span class="logo-name" id="NOMBRE-EMP">Presupuestos </span><span style="font-size:.79rem;opacity:.45;font-family:'DM Sans',sans-serif;font-weight:400;letter-spacing:.03em" id="APPVER">v192</span></div>
   <button onclick="go('b')" class="on" id="nb">Presupuesto</button>
   <button onclick="go('c')" id="nc" class="hide-cliente">Cat&#225;logo</button>
   <button onclick="go('s')" id="ns" class="hide-cliente">Configuraci&#243;n</button>
@@ -401,8 +402,8 @@ body.bloq #ESTADO-AVISO { display:block; }
 </nav>
 
 <div id="MOD" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;align-items:center;justify-content:center">
-  <div style="background:#fff;border-radius:10px;padding:28px;width:360px;box-shadow:0 8px 40px rgba(0,0,0,.18)">
-    <div style="font-family:'DM Serif Display',serif;font-size:1.2rem;margin-bottom:18px">Nuevo grupo</div>
+  <div style="background:#fff;border-radius:10px;padding:22px;width:400px;max-width:94vw;max-height:92vh;overflow-y:auto;box-sizing:border-box;box-shadow:0 8px 40px rgba(0,0,0,.18)">
+    <div style="font-family:'DM Serif Display',serif;font-size:1.2rem;margin-bottom:14px">Nuevo grupo</div>
     <lbl style="margin-bottom:10px">Tipo de elementos</lbl>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px" id="TGRID"></div>
     <div style="margin-bottom:16px"><lbl>Nombre del grupo</lbl>
@@ -420,9 +421,10 @@ body.bloq #ESTADO-AVISO { display:block; }
 <div id="EXMOD" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:300;align-items:center;justify-content:center">
   <div style="background:#fff;border-radius:10px;padding:26px;width:560px;max-width:95vw;max-height:85vh;overflow-y:auto;box-shadow:0 8px 40px rgba(0,0,0,.2)">
     <div style="font-family:'DM Serif Display',serif;font-size:1.15rem;margin-bottom:3px">Extras disponibles</div>
-    <div id="EXMOD-NAME" style="font-size:.86rem;font-weight:600;color:var(--a);margin-bottom:14px"></div>
+    <div id="EXMOD-NAME" style="font-size:.86rem;font-weight:600;color:var(--a);margin-bottom:6px"></div>
+    <p class="mut" style="margin:0 0 12px">No es obligatorio: marca lo que quieras a&#241;adir a este mueble, o pulsa &#171;Sin extras&#187;. Luego puedes a&#241;adirlos desde el mueble.</p>
     <div id="EXMOD-LIST"></div>
-    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
+    <div id="EXMOD-BOT" style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;position:sticky;bottom:-26px;background:#fff;padding:12px 0 14px;border-top:1px solid #e4e4f0">
       <button class="btn bgh" onclick="skipExtras()">Sin extras</button>
       <button class="btn bp" onclick="confirmExtras()">A&#241;adir con extras</button>
     </div>
@@ -835,14 +837,14 @@ _pintarNombreEmpresa();
 var _tt;
 // ── GROUP TYPES ──────────────────────────────────────────────────────────────
 var TIPOS = {
-  muebles:  {icon:'&#x1F5C4;&#xFE0F;', label:'Muebles'},
-  frentes:  {icon:'&#x1F6AA;', label:'Cambio de frentes'},
-  costados: {icon:'&#x25AE;', label:'Costados'},
-  regletas: {icon:'&#x25AC;', label:'Regletas'},
-  extras:   {icon:'&#x2728;',  label:'Extras'},
-  electro:  {icon:'&#x1F373;', label:'Electrodom\u00e9sticos'},
-  libre:    {icon:'&#x1F4DD;', label:'Otros conceptos'},
-  armario:  {icon:'&#x1F9E5;', label:'Armario / vestidor'}
+  muebles:  {icon:'&#x1F5C4;&#xFE0F;', label:'Muebles', desc:'Bajos, altos y columnas de la cocina'},
+  frentes:  {icon:'&#x1F6AA;', label:'Cambio de frentes', desc:'Solo puertas nuevas para muebles que ya tiene'},
+  costados: {icon:'&#x25AE;', label:'Costados', desc:'Laterales del color de las puertas, para los lados que se ven'},
+  regletas: {icon:'&#x25AC;', label:'Regletas', desc:'Tiras del color de las puertas para tapar huecos'},
+  extras:   {icon:'&#x2728;',  label:'Extras', desc:'Fregadero, grifo, cubos, luces, accesorios…'},
+  electro:  {icon:'&#x1F373;', label:'Electrodom\u00e9sticos', desc:'Horno, placa, campana, frigorífico…'},
+  libre:    {icon:'&#x1F4DD;', label:'Otros conceptos', desc:'Cualquier otra cosa, con su precio a mano'},
+  armario:  {icon:'&#x1F9E5;', label:'Armario / vestidor', desc:'Armarios empotrados y vestidores'}
 };
 // Nombre visible de cada calidad según su contenido (usuario, 30/10/2026); por dentro siguen los nombres de CALS
 var CAL_CONTENIDO = ['Melamina', 'Melamina 22 mm y laminado', 'Laca blanco satinado', 'Laca blanco brillo y mates',
@@ -2381,7 +2383,7 @@ function _siglaTienda(prov) {
 }
 function _siglaHtml(prov) {
   var s = _siglaTienda(prov);
-  return s ? ' <span class="hide-cliente" style="font-size:.7rem;color:#888;font-weight:400">'+s+'</span>' : '';
+  return s ? ' <span class="hide-cliente" title="Tienda donde se compra (no sale en el PDF)" style="font-size:.7rem;color:#888;font-weight:400">'+s+'</span>' : '';
 }
 // Lo que paga el cliente por una unidad de un extra general: venta más su instalación
 function _precioExtraMenu(cat, name, g) {
@@ -3278,8 +3280,8 @@ function _mostrarVentanaExtras(g) {
   var html = '<table style="width:100%;border-collapse:collapse;font-size:.83rem">'
     +'<thead><tr>'
     +'<th style="padding:6px 8px;background:#1a1a2e;color:#fff;text-align:left;font-size:.77rem">Extra</th>'
-    +'<th style="padding:6px 8px;background:#1a1a2e;color:#fff;text-align:right;font-size:.77rem;width:130px">Incremento</th>'
-    +'<th style="padding:6px 8px;background:#1a1a2e;color:#fff;text-align:center;font-size:.77rem;width:70px">Cant.</th>'
+    +'<th style="padding:6px 8px;background:#1a1a2e;color:#fff;text-align:right;font-size:.77rem;width:130px">Suma al precio</th>'
+    +'<th style="padding:6px 8px;background:#1a1a2e;color:#fff;text-align:center;font-size:.77rem;width:70px">Añadir</th>'
     +'</tr></thead><tbody>';
   exs.forEach(function(ex, i){
     var eff = extraEffectivePrice(ex, _pendL.nombre, ST.groups.find(function(x){return x.id===_pendL.gid;}));
@@ -3289,7 +3291,7 @@ function _mostrarVentanaExtras(g) {
       priceLabel = '+'+eff.toFixed(2)+' \u20ac <span style="font-size:.76rem;color:#888">(herraje+dificultad)</span>'
         +'<div style="font-size:.76rem;color:#7B3FA0">+ '+(ffCascoFrente).toFixed(2)+' \u20ac casco+frente\u00d72</div>';
     } else if (ex.rep || ex.m === 'ABATIBLE') {
-      priceLabel = '+'+eff.toFixed(2)+' \u20ac <span style="font-size:.76rem;color:#888">(incremento)</span>';
+      priceLabel = '+'+eff.toFixed(2)+' \u20ac <span style="font-size:.76rem;color:#888">(diferencia)</span>';
     } else {
       priceLabel = '+'+eff.toFixed(2)+' \u20ac';
     }
@@ -3510,6 +3512,12 @@ function resumenTextosPDF() {
   r.textContent = '\u00b7 ' + t.join(' \u00b7 ');
 }
 setInterval(resumenTextosPDF, 1500);
+// v192: nombre claro de cada tipo de mueble para quien no conoce las siglas (por dentro sigue el de la tarifa)
+function nomTipoVista(m) {
+  var t = String(m).replace(/\bS-FRIGO\b/, 'SOBRE FRIGORÍFICO').replace(/\bMO\b/, 'MICROONDAS');
+  return /\d$/.test(t) ? t + ' cm' : t;
+}
+var GLOSA_MUEBLES = 'Bajo: va en el suelo, bajo la encimera · Alto: colgado en la pared (el número es su altura en cm) · Columna: del suelo al techo · Gavetero: cajón · Cacerolero: cajón hondo para ollas · Rincón: mueble de esquina';
 function _renderGroupsBase() {
   var wrap=document.getElementById('GW'); wrap.innerHTML='';
   if(!ST.groups.length){
@@ -3521,7 +3529,7 @@ function _renderGroupsBase() {
     var col=GCOLS[g.ci];
     var ti=TIPOS[g.tipo];
     var cat=getCat(g);
-    var mopts=Object.keys(cat).map(function(m){return '<option value="'+eh(m)+'">'+eh(m)+'</option>';}).join('');
+    var mopts=Object.keys(cat).map(function(m){return '<option value="'+eh(m)+'">'+eh(g.tipo==='muebles'?nomTipoVista(m):m)+'</option>';}).join('');
     var catEmpty=!Object.keys(cat).length;
     var sub=gsub(g);
     // build tabs without inline onclick — use data attrs + delegation
@@ -3543,11 +3551,12 @@ function _renderGroupsBase() {
         +'<div class="af"><lbl>Medida (cm)</lbl>'
         +'<select id="amed'+g.id+'" disabled>'
         +'<option value="">&#x2014; Primero modelo &#x2014;</option></select></div>'
-        +'<div class="axs"><lbl>Und.</lbl>'
+        +'<div class="axs"><lbl>Unidades</lbl>'
         +'<input type="number" id="au'+g.id+'" value="1" min="1" max="99"></div>'
         +'<div><lbl>&nbsp;</lbl>'
         +'<button class="btn bp bsm" onclick="addLine('+g.id+')">+ A\u00f1adir</button></div>'
-        +'</div>';
+        +'</div>'
+        +(g.tipo==='muebles'?'<details class="glosa-mue"><summary>&#x2753; ¿Qué significa cada tipo y modelo?</summary><p>'+GLOSA_MUEBLES+'</p></details>':'');
     if (g.tipo === 'armario') { tabs = ''; bodyContent = ''; }   // armarios.js pinta su propio formulario
     div.innerHTML='<div class="gh" style="border-left:4px solid '+col+'">'
       +'<div class="gdot" style="background:'+col+'"></div>'
@@ -4506,7 +4515,8 @@ function openMod() {
     var d = document.createElement('div');
     d.id = 'TB'+t;
     d.style.cssText = 'border:2px solid '+(t==='muebles'?'var(--a)':'var(--line)')+';border-radius:8px;padding:14px 10px;text-align:center;cursor:pointer;background:'+(t==='muebles'?'#f0f8f4':'#fff');
-    d.innerHTML = '<div style="font-size:1.5rem;margin-bottom:4px">'+ti.icon+'</div><div style="font-size:.82rem;font-weight:600">'+ti.label+'</div>';
+    d.innerHTML = '<div style="font-size:1.5rem;margin-bottom:4px">'+ti.icon+'</div><div style="font-size:.82rem;font-weight:600">'+ti.label+'</div>'
+      +(ti.desc ? '<div style="font-size:.72rem;color:#5f6078;margin-top:3px;line-height:1.3">'+ti.desc+'</div>' : '');
     d.setAttribute('data-t', t);
     grid.appendChild(d);
   });

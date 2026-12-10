@@ -44,9 +44,11 @@
 
     // Paso 1: para seguir con uno que ya existe.
     var abrirG = el('div', { class: 'asis-abrir' });
-    abrirG.innerHTML = '<span>¿Es un presupuesto que ya empezaste?</span> <button type="button" class="btn bgh" id="ASIS-ABRIR-GUARDADO">&#x1F4C2; Abrir un presupuesto guardado</button>';
+    abrirG.innerHTML = '<span>¿Es un presupuesto que ya empezaste?</span> <button type="button" class="btn bgh" id="ASIS-ABRIR-GUARDADO">&#x1F4C2; Abrir un presupuesto guardado</button>'
+      + ' <button type="button" class="btn bgh" id="ASIS-NUEVO" title="Deja el formulario en blanco para empezar otro presupuesto">&#x1F4C4; Empezar uno nuevo</button>';
     var ctD = datos.querySelector('.ct'); (ctD ? ctD.parentNode : datos).insertBefore(abrirG, ctD ? ctD.nextSibling : datos.firstChild);
     $('ASIS-ABRIR-GUARDADO').onclick = function () { if (typeof openHistory === 'function') openHistory(); };
+    $('ASIS-NUEVO').onclick = function () { if (typeof newBudget === 'function') newBudget(); };
     // Paso 2: qué es cada calidad (de la lista de modelos de la tarifa).
     var cals = el('details', { class: 'asis-calidades', id: 'ASIS-CALIDADES' });
     cals.innerHTML = '<summary>&#x2753; ¿Qué es cada calidad?</summary><div></div>';
@@ -100,16 +102,17 @@
 
     // Barra de pasos (arriba) y botones Atrás / Siguiente (abajo).
     var barra = el('div', { class: 'asis-pasos', id: 'ASIS-PASOS', role: 'navigation', 'aria-label': 'Pasos del presupuesto' });
-    barra.innerHTML = '<ol>' + PASOS.map(function (p, i) { return '<li><button type="button" data-ir="' + i + '"><span class="asis-num">' + (i + 1) + '</span>' + p.t + '</button></li>'; }).join('') + '</ol>'
+    barra.innerHTML = '<ol>' + PASOS.map(function (p, i) { return '<li><button type="button" data-ir="' + i + '" title="Paso ' + (i + 1) + ': ' + p.t + '"><span class="asis-num">' + (i + 1) + '</span><span class="asis-pt">' + p.t + '</span></button></li>'; }).join('') + '</ol>'
       + '<button type="button" class="asis-vertodo" id="ASIS-VERTODO"></button>';
     var ayuda = el('div', { class: 'asis-ayuda', id: 'ASIS-AYUDA' });
     // Banda fija mientras se practica con el presupuesto de ejemplo (que no se confunda con uno de verdad).
     var bandaEj = el('div', { class: 'asis-ejemplo', id: 'ASIS-EJEMPLO', hidden: 'hidden' });
-    bandaEj.innerHTML = '&#x1F393; <b>Presupuesto de EJEMPLO</b> para practicar: no es de ningún cliente. Cuando acabes, «Nuevo presupuesto» para empezar uno de verdad.';
+    bandaEj.innerHTML = '&#x1F393; <b>Presupuesto de EJEMPLO</b> para practicar: no es de ningún cliente. Cuando acabes, pulsa <button type="button" class="btn bgh bsm" id="ASIS-EJ-NUEVO">&#x1F4C4; Empezar uno de verdad</button>';
     var ban = pb.querySelector('.ban');
     ban.parentNode.insertBefore(barra, ban.nextSibling);
     barra.parentNode.insertBefore(bandaEj, barra.nextSibling);
     bandaEj.parentNode.insertBefore(ayuda, bandaEj.nextSibling);
+    $('ASIS-EJ-NUEVO').onclick = function () { if (typeof newBudget === 'function') newBudget(); };
     var pie = el('div', { class: 'asis-pie', id: 'ASIS-PIE' });
     pie.innerHTML = '<button type="button" class="btn bgh asis-grande" id="ASIS-ATRAS">&#x2190; Atrás</button><button type="button" class="btn bp asis-grande" id="ASIS-SIGUIENTE">Siguiente &#x2192;</button>';
     pb.appendChild(pie);
@@ -219,7 +222,7 @@
     var av = el('button', { type: 'button', id: 'nadv', class: 'hide-cliente', title: 'Catálogo de precios y configuración' }, '&#x2699;&#xFE0F; Ajustes avanzados');
     av.onclick = avisoAvanzados;
     nav.insertBefore(av, todoBtn);
-    var lg = el('button', { type: 'button', id: 'nletra', title: 'Agranda o reduce la letra en este ordenador' }, 'A+ Letra grande');
+    var lg = el('button', { type: 'button', id: 'nletra', title: 'Agranda o reduce la letra en este ordenador' }, 'A+<span class="asis-txt"> Letra grande</span>');
     lg.onclick = function () { letra(!document.body.classList.contains('asis-letra')); };
     nav.insertBefore(lg, $('nclient'));
     // Al volver de Catálogo o Configuración se marca «Presupuesto».
@@ -227,7 +230,7 @@
   function letra(on) {
     document.body.classList.toggle('asis-letra', on);
     ls.set(LS_LETRA, on ? '1' : null);
-    var b = $('nletra'); if (b) b.innerHTML = on ? 'A&#x2212; Letra normal' : 'A+ Letra grande';
+    var b = $('nletra'); if (b) b.innerHTML = on ? 'A&#x2212;<span class="asis-txt"> Letra normal</span>' : 'A+<span class="asis-txt"> Letra grande</span>';
   }
   function modal(html, botones) {
     var m = el('div', { class: 'asis-modal', role: 'dialog', 'aria-modal': 'true' });
@@ -264,11 +267,11 @@
   // Cada calidad (grupo de precio) con las marcas y modelos de puertas que entran, de menos a más precio.
   function textoCalidades() {
     var cals = window.CALS || [], mg = window.MODELOS_GRUPOS || [];
-    var nombre = function (m) { return String(m).toLowerCase().replace(/(^|\s)\S/g, function (x) { return x.toUpperCase(); }); };
-    return '<p>De menos a más precio. La calidad es la de las <b>puertas</b>; el mueble por dentro es el mismo.</p><ol>' + cals.map(function (c, i) {
-      var ms = mg.filter(function (m) { return m.g === i + 1 && m.f; }), marcas = [];
-      ms.forEach(function (m) { var n = nombre(m.marca); if (marcas.indexOf(n) < 0) marcas.push(n); });
-      return '<li><b>' + eh(c) + '</b>' + (ms.length ? ': ' + ms.length + ' modelos de ' + eh(marcas.join(', ')) : '') + '</li>';
+    var nom = function (c) { return typeof calNom === 'function' ? calNom(c) : c; };
+    return '<p>De menos a más precio. La calidad es la de las <b>puertas</b>; el mueble por dentro es el mismo.</p>'
+      + '<p><b>Melamina</b>: tablero con acabado plástico, el más económico. <b>Laca</b>: puerta pintada, más fina y más cara. <b>Satinado</b> es de brillo suave; <b>brillo</b>, como un espejo.</p><ol>' + cals.map(function (c, i) {
+      var ms = mg.filter(function (m) { return m.g === i + 1 && m.f; });
+      return '<li><b>' + eh(nom(c)) + '</b>' + (ms.length ? ': ' + ms.length + ' modelos de puerta para elegir' : '') + '</li>';
     }).join('') + '</ol>';
   }
   window.asisCalidades = textoCalidades;

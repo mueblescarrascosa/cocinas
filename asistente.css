@@ -107,3 +107,30 @@ body:not(.asis) .asis-abrir,body:not(.asis) .asis-calidades{display:none}
 .asis-enc{margin:4px 0 14px}.asis-enc-fila{display:flex;flex-wrap:wrap;gap:10px}.asis-enc-fila label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:.9rem;flex:1 1 220px}
 .asis-enc-fila select{padding:8px;font-size:1rem}
 .asis-enc-muestra{display:flex;align-items:center;gap:8px;margin:8px 0 2px;font-size:.95rem}.asis-enc-muestra:empty{display:none}.asis-enc-muestra span{width:34px;height:24px;border-radius:4px;border:1px solid #bbb;display:inline-block}
+/* v192: móvil más claro para quien empieza */
+.asis-ejemplo .btn { margin-left: 4px; }
+@media (max-width: 600px) {
+  /* Pasos en una tira: números, y el nombre solo en el paso en que se está */
+  .asis-pasos { gap: 6px; margin: 10px 0 4px; }
+  .asis-pasos ol { flex-wrap: nowrap; gap: 4px; flex: 1 1 100%; min-width: 0; }
+  .asis-pasos li { flex: 0 0 auto; }
+  .asis-pasos li:has(.on) { flex: 1 1 auto; min-width: 0; }
+  .asis-pasos li button { padding: 6px; gap: 6px; justify-content: center; font-size: .92rem; }
+  .asis-pasos li button:not(.on) .asis-pt { display: none; }
+  .asis-pasos li button.on { justify-content: flex-start; min-width: 0; overflow: hidden; }
+  .asis-pasos li button.on .asis-pt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .asis-vertodo { margin-left: auto; padding: 5px 10px; font-size: .82rem; }
+  /* Calidades: todas a la vista, en dos columnas (antes se deslizaban de lado y no se veían) */
+  body.asis .gb > .mtabs { display: grid !important; grid-template-columns: 1fr 1fr; gap: 6px; overflow: visible !important; }
+  body.asis .gb > .mtabs::before { grid-column: 1 / -1; }
+  body.asis .gb > .mtabs .btn { white-space: normal; text-align: left; line-height: 1.25; }
+  /* Que nada se salga por la derecha */
+  .asis-tecnico-btn { white-space: normal; text-align: left; max-width: 100%; }
+  .asis-pie .btn { white-space: normal; }
+  #m-anal, #m-file { left: auto; right: 0; }
+  .menu-drop { max-width: calc(100vw - 24px); }
+  .menu-drop a, .menu-drop label { white-space: normal; }
+}
+/* v192: «¿Qué es cada calidad?» debajo de la cabecera, a todo lo ancho (antes se abría en una columna estrecha) */
+div:has(> #ASIS-CALIDADES) { flex-wrap: wrap; gap: 6px 10px; }
+#ASIS-CALIDADES { order: 3; flex: 1 1 100%; }
