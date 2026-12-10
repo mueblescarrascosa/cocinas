@@ -308,7 +308,7 @@
       gw.querySelectorAll('.gb').forEach(function (gb) {
         var gid = gb.id.replace('gb', '');
         if (!gb.querySelector('.asis-tecnico-btn') && (gb.querySelector('[id^="gcasco"]') || gb.querySelector('[id^="gherr"]'))) {
-          var b = el('button', { type: 'button', class: 'btn bgh bsm asis-tecnico-btn', 'aria-expanded': 'false' }, '&#x2699; Detalles técnicos (casco, herrajes, descuento, modelo de puerta)');
+          var b = el('button', { type: 'button', class: 'btn bgh bsm asis-tecnico-btn', 'aria-expanded': 'false' }, '&#x2699; Detalles técnicos (casco, herrajes, ajuste de precio, modelo de puerta)');
           b.onclick = function () { var on = gb.classList.toggle('asis-tecnico'); b.setAttribute('aria-expanded', on ? 'true' : 'false'); ls.set('asis_tec_' + gid, on ? '1' : null); };
           if (ls.get('asis_tec_' + gid) === '1') { gb.classList.add('asis-tecnico'); b.setAttribute('aria-expanded', 'true'); }
           var tabs = gb.querySelector('.mtabs');

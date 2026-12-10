@@ -123,6 +123,8 @@ select:disabled{background:var(--bg);color:var(--muted);cursor:not-allowed}
 .pfsec{font-family:'DM Serif Display',serif;font-size:1.3rem;color:#1a1a2e;margin-bottom:16px;padding-bottom:8px;border-bottom:2px solid #c9a84a}
 .pfcierre{break-inside:avoid;page-break-inside:avoid}
 .pfpago{margin-top:14px;padding:12px 14px;background:#f8f6f0;border-radius:8px;font-size:.84rem}
+.exdesc{font-size:.74rem;color:var(--muted);line-height:1.35;margin-top:2px;font-weight:400}
+.exdesc-caja{margin:6px 0 10px;padding:7px 10px;background:#f4f1ea;border-radius:7px;color:var(--ink2)}
 .pfimg{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 0}
 .pfimg img{max-width:100%;max-height:225mm;object-fit:contain;border-radius:6px;display:block}
 @media print{
@@ -384,7 +386,7 @@ body.bloq #ESTADO-AVISO { display:block; }
 </head>
 <body>
 <nav>
-  <div class="logo">&#x1FAB5; <span class="logo-name" id="NOMBRE-EMP">Presupuestos </span><span style="font-size:.79rem;opacity:.45;font-family:'DM Sans',sans-serif;font-weight:400;letter-spacing:.03em" id="APPVER">v189</span></div>
+  <div class="logo">&#x1FAB5; <span class="logo-name" id="NOMBRE-EMP">Presupuestos </span><span style="font-size:.79rem;opacity:.45;font-family:'DM Sans',sans-serif;font-weight:400;letter-spacing:.03em" id="APPVER">v190</span></div>
   <button onclick="go('b')" class="on" id="nb">Presupuesto</button>
   <button onclick="go('c')" id="nc" class="hide-cliente">Cat&#225;logo</button>
   <button onclick="go('s')" id="ns" class="hide-cliente">Configuraci&#243;n</button>
@@ -516,6 +518,7 @@ body.bloq #ESTADO-AVISO { display:block; }
       <div><lbl>Fecha</lbl><input type="text" id="FF"></div><div style="width:130px"><lbl>IVA</lbl><select id="F-IVA" onchange="upBan()"><option value="21">21%</option><option value="10">10% (reforma)</option></select></div><div style="display:flex;align-items:center;gap:5px;margin-left:4px"><input type="checkbox" id="F-ELECTRO-IVA" style="width:16px;height:16px" onchange="upBan()"><label for="F-ELECTRO-IVA" style="font-size:.78rem;cursor:pointer">Electrodom&#233;sticos aparte (precio con IVA)</label></div><div style="width:110px"><lbl>Validez (d&#237;as)</lbl><input type="number" id="F-VALIDEZ" value="30" min="1" step="5"></div>
       <div style="width:150px"><lbl>Entrega estimada</lbl><input type="text" id="F-PLAZO" placeholder="4-6 semanas"></div>
       <div style="width:110px"><lbl>Se&#241;al (%)</lbl><input type="number" id="F-SENAL" value="40" min="0" max="100" step="5" onchange="upBan()"></div>
+      <div id="F-DESCG-BOX" style="width:auto"><lbl>Descuento general</lbl><div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap"><input type="number" id="F-DESCG" min="0" step="1" placeholder="0" style="width:80px;text-align:right"><select id="F-DESCG-T" style="width:auto"><option value="pct">%</option><option value="eur">&#8364;</option></select><button type="button" class="btn bsm" onclick="aplicarDescuentoGeneral()" title="Pone este descuento en cada grupo del presupuesto (0 = quitar los descuentos)">Aplicar</button></div><label style="display:flex;align-items:center;gap:5px;font-size:.76rem;text-transform:none;letter-spacing:0;font-weight:400;margin:3px 0 0;color:var(--ink2)"><input type="checkbox" id="F-DESCG-EL" style="width:14px;height:14px"> tambi&#233;n a electrodom&#233;sticos</label></div>
       <div style="width:150px"><lbl>Estado</lbl><select id="F-ESTADO" onchange="cambiarEstado(this.value)"><option value="borrador">Borrador</option><option value="enviado">Enviado</option><option value="aceptado">Aceptado</option><option value="rechazado">Rechazado</option></select></div>
     </div>
     <div style="margin-top:10px;display:flex;align-items:center;gap:8px">
@@ -3285,7 +3288,7 @@ function _mostrarVentanaExtras(g) {
       priceLabel = '+'+eff.toFixed(2)+' \u20ac';
     }
     html += '<tr style="border-bottom:1px solid #e4e4f0">'
-      +'<td style="padding:7px 8px">'+eh(label)+'</td>'
+      +'<td style="padding:7px 8px">'+eh(label)+_descExtraHtml(ex.n)+'</td>'
       +'<td style="padding:7px 8px;text-align:right;font-weight:600">'+priceLabel+_siglaHtml(ex.prov)+'</td>'
       +'<td style="padding:7px 8px;text-align:center">'+(_extraVariasUd(ex)
         ? '<input type="number" data-i="'+i+'" value="0" min="0" max="9" style="width:54px;text-align:center;padding:5px 4px;font-size:.9rem">'
@@ -3474,18 +3477,19 @@ function renderGroups() {
 var _ajdAbiertos = {};
 function _rgPasoPlegarAjustes() {
   ST.groups.forEach(function(g){
-    var ia = document.getElementById('gadj'+g.id), id = document.getElementById('gdesc'+g.id);
-    var cajas = [ia, id].map(function(x){ return x && x.parentNode; }).filter(Boolean);
+    // v190: el descuento se ve siempre (costaba encontrarlo); solo el ajuste de precio se pliega mientras está a 0
+    var ia = document.getElementById('gadj'+g.id);
+    var cajas = [ia].map(function(x){ return x && x.parentNode; }).filter(Boolean);
     if (!cajas.length) return;
     var body = document.getElementById('gb'+g.id), btn = document.getElementById('gajd'+g.id);
-    var plegar = !(g.adj||0) && !(g.desc||0) && !_ajdAbiertos[g.id];
+    var plegar = !(g.adj||0) && !_ajdAbiertos[g.id];
     cajas.forEach(function(c){ c.classList.toggle('ajd-plegado', plegar); });
     if (plegar && !btn && body) {
       btn = document.createElement('button');
       btn.type = 'button'; btn.id = 'gajd'+g.id; btn.className = 'ajd-abrir';
-      btn.innerHTML = '\u00b1 Ajuste o descuento';
+      btn.innerHTML = '\u00b1 Ajuste de precio';
       btn.title = 'Subir o bajar el precio de este grupo solo en este presupuesto';
-      btn.onclick = function(){ _ajdAbiertos[g.id] = true; _rgPasoPlegarAjustes(); var x = document.getElementById('gadj'+g.id) || document.getElementById('gdesc'+g.id); if (x) x.focus(); };
+      btn.onclick = function(){ _ajdAbiertos[g.id] = true; _rgPasoPlegarAjustes(); var x = document.getElementById('gadj'+g.id); if (x) x.focus(); };
       var ref = cajas[cajas.length-1];
       ref.parentNode.insertBefore(btn, ref);
     }
@@ -3971,6 +3975,9 @@ function _rgPasoBuscadorExtras() {
       +'oninput="buscarArticuloExtra('+g.id+',this.value)">'
       +'<div id="bexr'+g.id+'" style="margin-top:6px"></div>';
     body.insertBefore(div, alr);
+    var dd = document.createElement('div');   // v190: qué es lo elegido
+    dd.id = 'aexd'+g.id; dd.className = 'exdesc exdesc-caja'; dd.style.display = 'none';
+    alr.parentNode.insertBefore(dd, alr.nextSibling);
   });
 }
 function _rgPasoModeloFrente() {
@@ -4640,7 +4647,23 @@ function renderAddFormElectroLibre(gid) {
     var _tiposE = [];
     (ST.electro||[]).forEach(function(e){ var t = tipoElectro(e); if (_tiposE.indexOf(t) < 0) _tiposE.push(t); });
     _tiposE.sort(function(a, b){ var ia = ELECTRO_TIPOS.indexOf(a), ib = ELECTRO_TIPOS.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
-    return '<div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap">'
+    // v190: buscador por texto y filtros de marca, color y precio (encontrar un aparato entre 200 costaba)
+    var _marcasE = [];
+    (ST.electro||[]).forEach(function(e){ if (e.marca && _marcasE.indexOf(e.marca) < 0 && !_electroTapado(e)) _marcasE.push(e.marca); });
+    _marcasE.sort();
+    var _colsE = _COLORES_E.filter(function(c){ return (ST.electro||[]).some(function(e){ return !_electroTapado(e) && _coloresDeElectro(e).indexOf(c[0]) >= 0; }); });
+    var _onE = ' oninput="filtrarElectro('+gid+')" onchange="filtrarElectro('+gid+')"';
+    return '<div class="ebus" style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin-bottom:8px">'
+      +'<div style="flex:1 1 100%;min-width:0"><lbl>\ud83d\udd0d Buscar</lbl>'
+      +'<input type="search" id="al-ebus'+gid+'" placeholder="Ej.: horno negro, Bosch, 60, frigor\u00edfico combi\u2026" autocomplete="off"'+_onE+'></div>'
+      +'<div style="min-width:120px;flex:1"><lbl>Marca</lbl><select id="al-emarca'+gid+'"'+_onE+'><option value="">Todas</option>'
+      +_marcasE.map(function(m){ return '<option value="'+eh(m)+'">'+eh(m.charAt(0)+m.slice(1).toLowerCase())+'</option>'; }).join('')+'</select></div>'
+      +'<div style="min-width:120px;flex:1"><lbl>Color</lbl><select id="al-ecolf'+gid+'"'+_onE+'><option value="">Todos</option>'
+      +_colsE.map(function(c){ return '<option value="'+c[0]+'">'+c[1]+'</option>'; }).join('')+'</select></div>'
+      +'<div style="width:110px"><lbl>Hasta \u20ac</lbl><input type="number" id="al-emax'+gid+'" min="0" step="50" placeholder="sin l\u00edmite"'+_onE+'></div>'
+      +'<div id="al-ecuenta'+gid+'" style="flex:1 1 100%;font-size:.76rem;color:var(--muted)">'+_cuentaElectro(_listaElectro('', {}).length)+'</div>'
+      +'</div>'
+      +'<div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap">'
       +'<div style="min-width:170px"><lbl>Tipo</lbl>'
       +'<select id="al-etipo'+gid+'" onchange="filtrarElectro('+gid+')"><option value="">Todos</option>'
       +_tiposE.map(function(t){ return '<option>'+eh(t)+'</option>'; }).join('')+'</select></div>'
@@ -4750,6 +4773,31 @@ function setGroupDesc(gid, val) {
   renderLines(gid); upBan(); save();
 }
 
+// v190: descuento general = el mismo descuento puesto en cada grupo. En % se pone tal cual; en € se reparte en
+// proporción al subtotal de cada grupo y el último se queda con los céntimos, para que baje exactamente lo escrito.
+// No se toca el motor de precios: PDF, señal, historial y Facturas lo leen como un descuento de grupo más.
+// Los opcionales nunca; los electrodomésticos solo si se marca la casilla. 0 = quitar los descuentos.
+function aplicarDescuentoGeneral() {
+  var v = parseFloat(String((document.getElementById('F-DESCG')||{}).value||'').replace(',', '.')) || 0;
+  var tipo = (document.getElementById('F-DESCG-T')||{}).value === 'eur' ? 'eur' : 'pct';
+  var conElec = !!(document.getElementById('F-DESCG-EL')||{}).checked;
+  if (v < 0 || (tipo === 'pct' && v > 100)) { toast('Descuento no v\u00e1lido'); return; }
+  var gs = ST.groups.filter(function(g){ return !g.opcional && g.lines.length && (conElec || g.tipo !== 'electro'); });
+  if (!v) { ST.groups.forEach(function(g){ g.desc = 0; }); }
+  else if (!gs.length) { toast('No hay grupos a los que aplicar el descuento'); return; }
+  else if (tipo === 'pct') gs.forEach(function(g){ g.desc = v; g.descTipo = 'pct'; });
+  else {
+    var subs = gs.map(gsub), S = subs.reduce(function(a,b){ return a+b; }, 0);
+    if (S <= 0) { toast('Los grupos no tienen importe'); return; }
+    var E = Math.min(v, Math.round(S*100)/100), puesto = 0;
+    gs.forEach(function(g, i){
+      var parte = i < gs.length-1 ? Math.round(E*subs[i]/S*100)/100 : Math.round((E-puesto)*100)/100;
+      g.desc = Math.max(0, parte); g.descTipo = 'eur'; puesto += parte;
+    });
+  }
+  renderGroups(); upBan(); save(); try{ markDirty(); }catch(e){}
+  toast(!v ? 'Descuentos quitados' : 'Descuento de ' + (tipo === 'pct' ? v + ' %' : fmt(v)) + ' repartido en ' + gs.length + (gs.length === 1 ? ' grupo' : ' grupos'));
+}
 function setGroupDescTipo(gid, tipo) {
   var g = ST.groups.find(function(g){return g.id===gid;}); if(!g) return;
   g.descTipo = tipo;
@@ -4764,6 +4812,178 @@ function setPrecioManual(gid, lid, val) {
   else { l.pmanual = parseFloat(val)||0; }
   renderLines(gid); upBan(); save();
 }
+
+// ══════════════════════════════════════════════════════════════════════
+// v190: QUÉ ES CADA EXTRA (para quien no los conoce). Una frase sencilla por extra, buscada por palabras del
+// nombre (el primero que encaja manda) y, si no, por su categoría. Sale en «+ extras» del mueble, en el buscador
+// del grupo Extras y debajo de sus desplegables.
+// ══════════════════════════════════════════════════════════════════════
+var DESC_EXTRAS = [
+  // Grifos (por modelo)
+  [/[OÓ]SMOSIS/, 'Grifo con una segunda salida para el agua filtrada del equipo de ósmosis.', /GRIFO/],
+  [/ABATIBLE/, 'Grifo que se tumba hacia abajo: deja abrir una ventana que esté justo delante del fregadero.', /GRIFO/],
+  [/DE PARED/, 'Grifo que sale de la pared en lugar de la encimera.', /GRIFO/],
+  [/EXTRA[IÍ]BLE/, 'Grifo con la ducha que se saca con su manguera: llega a toda la pila y a las ollas grandes.', /GRIFO/],
+  [/CA[ÑN]O ALTO/, 'Grifo de caño alto: caben debajo ollas y jarras grandes.', /GRIFO/],
+  [/CA[ÑN]O BAJO/, 'Grifo de caño bajo, sencillo y que salpica poco.', /GRIFO/],
+  [/./, 'Grifo monomando para el fregadero.', /GRIFO/],
+  // Salida de humos de la campana (tubos y piezas)
+  [/V[AÁ]LVULA ANTIRRETORNO/, 'Válvula que deja salir el humo de la campana pero no deja entrar aire frío ni olores de fuera.', /EXTRACCI|HUMOS/],
+  [/VENTANILLA/, 'Rejilla de salida a la calle (o al patio) donde termina el tubo de la campana.', /EXTRACCI|HUMOS/],
+  [/REDUCCI[OÓ]N/, 'Pieza para pasar de un tamaño de tubo a otro (por ejemplo, de la salida de la campana al tubo de la pared).', /EXTRACCI|HUMOS/],
+  [/ABRAZADERA|SOPORTE/, 'Abrazaderas para sujetar el tubo de la campana al techo o a la pared.', /EXTRACCI|HUMOS/],
+  [/PIEZA EN T/, 'Pieza en T para unir dos tubos en uno.', /EXTRACCI|HUMOS/],
+  [/CODO/, 'Codo para que el tubo de la campana cambie de dirección (para esquivar un mueble o una viga).', /EXTRACCI|HUMOS/],
+  [/EMPALME/, 'Pieza para unir dos tramos de tubo de la campana (mixto: de tubo plano a redondo).', /EXTRACCI|HUMOS/],
+  [/TUBO/, 'Tubo para sacar el humo de la campana hasta la salida a la calle (por tramos).', /EXTRACCI|HUMOS/],
+  // Dentro de cajones y muebles (Libreta y catálogo)
+  [/ESTERILLA/, 'Alfombrilla antideslizante para el fondo del cajón: nada se mueve al abrir y cerrar. Se vende por metros.'],
+  [/BANDEJA ESCURREAGUAS/, 'Bandeja de plástico que recoge el agua que gotea de los platos (bajo el escurreplatos).'],
+  [/SOPORTE COPAS/, 'Soporte para colgar las copas boca abajo (sencillo o doble).'],
+  [/SOPORTE PLATOS/, 'Organizador para guardar los platos de pie, separados y sin que choquen.'],
+  [/SOPORTE PA[ÑN]OS/, 'Barras que salen hacia fuera para tender los paños de cocina dentro del mueble.'],
+  [/SOPORTE ESPECIAS|ESPECIERO/, 'Organizador para el cajón donde los botes de especias van tumbados y se lee la etiqueta de un vistazo.'],
+  [/SOPORTE ROLLOS|PORTARROLLOS/, 'Soporte para los rollos de papel de cocina, aluminio y film dentro del cajón.'],
+  [/PORTACUCHILLOS/, 'Soporte de madera para guardar los cuchillos en el cajón, cada uno en su ranura.'],
+  [/GAVETA DORA/, 'Cajita organizadora para dentro del cajón (varios tamaños).'],
+  [/BANDEJA CAJ[OÓ]N MULTIUSO/, 'Bandeja con separaciones para ordenar cosas pequeñas dentro del cajón.'],
+  [/BOTELLERO/, 'Botellero para guardar las botellas de pie o tumbadas sin que se caigan.'],
+  [/PANERO/, 'Cesto para el pan que sale hacia fuera con el frente del mueble.'],
+  [/CESTO BAJO FREGADERO/, 'Cesto con forma de U que sale hacia fuera debajo del fregadero, rodeando el sifón: para productos de limpieza.'],
+  [/CESTO MULTIUSOS/, 'Cesto de varilla que sale hacia fuera dentro del mueble, para guardar de todo.'],
+  [/BANDEJA (MULTIUSOS|SEMICIRCULAR) VARILLAS/, 'Bandeja de varilla para dentro del mueble (la semicircular, para muebles de rincón).'],
+  [/ACCESORIO DE LIMPIEZA/, 'Soporte extraíble para la escoba, la fregona y los productos de limpieza.'],
+  // Cubos de basura (modelos)
+  [/L[IÍ]NEA 245|ELIO|LOMBARDO|ALDO|580 PLUS|ECOL[OÓ]GICO|JERKO/, 'Cubo de basura de reciclaje para dentro del mueble: sale hacia fuera al abrir (los litros y cubetas, en el nombre).'],
+  [/PARA PUERTA/, 'Cubo de basura que va colgado por dentro de la puerta del mueble del fregadero: se abre la tapa al abrir la puerta.'],
+  // Pies, patas y soportes de balda
+  [/PIE DE BARRA/, 'Pie metálico para sujetar una barra o la punta de una península (82 cm de alto).'],
+  [/PATA AITANA/, 'Pata metálica de diseño para mesas o barras.'],
+  [/NIVELADOR/, 'Pata regulable en altura para nivelar un mueble o una barra.'],
+  [/SOPORTE OCULTO|TRIADE/, 'Soporte que queda escondido dentro de la balda: parece que la balda flota en la pared.'],
+  [/PELICANO|CUBE/, 'Soporte visto para baldas de pared, de diseño (Pelícano o Cube).'],
+  // Dentro de los cajones
+  [/CUBERTERO/, 'Bandeja con huecos para ordenar los cubiertos dentro del cajón.'],
+  [/FONDO MADERA PERFORADO/, 'Fondo de madera con agujeros y tacos que se colocan donde quieras para sujetar platos y fuentes dentro del cajón.'],
+  [/LED Y 2 CAJ/, 'Luz LED que se enciende al abrir el cajón, más dos cajones interiores escondidos detrás del frente.'],
+  [/CAJ[OÓ]N CON LED|INCREMENTO CAJ[OÓ]N CON LED/, 'Luz LED dentro del cajón que se enciende sola al abrirlo.'],
+  [/CAJ[OÓ]N VARILLAS|^VARILLAS/, 'Cajón con barandilla alta de varillas en los lados, para que no se caigan botellas ni cosas altas.'],
+  [/CAJ[OÓ]N ANTRACITA|^ANTRACITA$/, 'Cajón con los laterales en color antracita (gris oscuro) en lugar del gris claro: queda más elegante al abrirlo.'],
+  [/CAJ[OÓ]N INTERIOR/, 'Cajón escondido detrás del frente de un cajón grande: desde fuera no se ve. Sirve para cubiertos o cosas pequeñas.'],
+  // Rincones y muebles bajos
+  [/HIDDEN CORNER/, 'Herraje para el mueble de rincón: al abrir la puerta salen hacia fuera las bandejas del fondo, que si no quedan a desmano.'],
+  [/RINCOMATIC/, 'Cestas para el mueble de rincón que salen al abrir la puerta, para aprovechar el hueco del fondo sin agacharse a buscar.'],
+  [/BANDEJA GIRATORIA/, 'Bandejas redondas que giran (como un carrusel) dentro del mueble de rincón, para llegar a todo.'],
+  [/BANDEJA DESLIZANTE/, 'Bandeja que sale hacia fuera en un mueble de puerta, para coger lo del fondo sin agacharse.'],
+  [/DESPENSERO/, 'Columna de despensa con baldas de varilla que salen enteras hacia fuera al abrir: se ve todo de un vistazo.'],
+  [/CARRITO BUTANO/, 'Soporte con ruedas para la bombona de butano dentro del mueble: se saca y se mete sin esfuerzo.'],
+  [/BANDEJA FONDO FREGADERO/, 'Bandeja para el fondo del mueble del fregadero: lo protege del agua si gotea el grifo o el sifón.'],
+  [/ESCURREPLATOS/, 'Escurreplatos de acero dentro del mueble alto que va encima del fregadero: los platos se secan sin verse.'],
+  [/PROTECTOR COSTADO/, 'Lámina de aluminio para el lateral del mueble que va junto al horno o al lavavajillas: lo protege del calor y del vapor.'],
+  [/REJILLA VENTILACI/, 'Rejilla en el zócalo o en el mueble para que respire el aparato (frigorífico, horno…) y no se caliente.'],
+  [/CAMPANA INTEGRABLE/, 'Preparación del mueble alto para llevar dentro una campana extraíble: solo se ve la parte de abajo.'],
+  [/MARCO MICROONDAS/, 'Marco que tapa el hueco alrededor del microondas para que quede integrado en el mueble, como de fábrica.'],
+  // Puertas de muebles altos que se abren hacia arriba
+  [/FREEFOLD/, 'Puerta de mueble alto en dos partes que se pliega hacia arriba como un acordeón: no estorba al abrir.'],
+  [/FREESLIDE/, 'Puerta de mueble alto que sube y se esconde encima del mueble al abrirla.'],
+  [/FREESWING/, 'Puerta de mueble alto que sube girando y queda por encima del mueble: se abre sin chocar con la cabeza.'],
+  [/FREESPACE/, 'Puerta de mueble alto que se abre hacia arriba y se queda quieta en cualquier punto. Con push: se abre con solo empujarla.'],
+  [/ESCAMOTEABLE/, 'Puertas que, una vez abiertas, se meten dentro del lateral del mueble y dejan el hueco libre (despensas, rincón del café…).'],
+  [/^PUSH|\bPUSH\b/, 'Apertura sin tirador: la puerta o el cajón se abre al empujarlo un poco.'],
+  [/BANDEJA EXTRA[IÍ]BLE/, 'Bandeja que sale hacia fuera dentro del mueble, por ejemplo para usar un aparato pequeño y volver a guardarlo.'],
+  [/ESCUADRA ABATIBLE/, 'Pareja de escuadras metálicas que se pliegan: para una mesa o barra abatible que se baja cuando no se usa.'],
+  [/SOPORTE BALDA/, 'Soportes para baldas vistas en la pared (estantes sin mueble). Pueden ir ocultos o a la vista.'],
+  // Encimera
+  [/AGUJERO/, 'Hacer en la encimera el hueco para la placa o el fregadero.'],
+  [/COLOCACI[OÓ]N ENCIMERA/, 'Montaje de la encimera en la obra.'],
+  [/JUNTA DE (UNI|EMPALME)/, 'Pieza para unir dos tramos de encimera (por ejemplo en una esquina) y que la junta no se note ni entre agua.'],
+  [/CANTONERA/, 'Perfil para rematar el canto de la encimera donde termina o hace esquina.'],
+  [/HIDROFUGA|HIDR[OÓ]FUGA/, 'Encimera de tablero hidrófugo (aguanta la humedad) acabada en laminado, en el color elegido.'],
+  [/TOPFORM MOSTRADOR/, 'Encimera Topform para mostrador o barra (100 cm de fondo).'],
+  [/TOPFORM/, 'Encimera Topform: laminado de alta presión, fina y resistente a los golpes y al calor.'],
+  // Tiradores y golas
+  [/GOLA PERFIL J/, 'Gola en forma de J: perfil de aluminio en el borde de arriba de los frentes para abrir sin tirador. Se vende por 4 metros.'],
+  [/GOLA PERFIL U|GOLA U CENTRAL/, 'Gola en forma de U: perfil de aluminio entre dos cajones para abrir los dos sin tirador. Se vende por 4 metros.'],
+  [/GOLA LATERAL VERTICAL/, 'Gola vertical en el lateral de una columna o de un mueble para abrir la puerta sin tirador. Se vende por 4 metros.'],
+  [/GOLA MUEBLE ALTO/, 'Gola debajo de los muebles altos para abrir sus puertas desde abajo, sin tirador. Se vende por 4 metros.'],
+  [/GOLA/, 'Perfil de aluminio en lugar de tirador: se mete la mano por el hueco para abrir. Da una cocina lisa y moderna.'],
+  [/INTEGRADO/, 'Tirador de aluminio que va encajado en el canto de la puerta: casi no se ve.'],
+  [/1 METRO/, 'Tirador largo (barra de hasta 1 metro) que se corta a medida de la puerta.'],
+  [/PREMIUM/, 'Tirador de gama alta: más pesado, mejor acabado.'],
+  [/ECON[OÓ]MICO/, 'Tirador sencillo y barato, para ajustar precio.'],
+  [/FORMA|VECTOR/, 'Tirador de diseño (modelos Forma o Vector).'],
+  // Fregaderos y grifo
+  [/GRIFO/, 'Grifo monomando sencillo para el fregadero.'],
+  [/BAJO ENCIMERA/, 'Fregadero que se pega por debajo de la encimera: el borde no se ve y se limpia arrastrando hacia dentro.'],
+  [/PADUA/, 'Fregadero modelo Padua (en inox o negro).'],
+  [/ESCURRIDOR/, 'Fregadero de una pila con escurridor al lado para dejar los platos.'],
+  [/2 SENOS/, 'Fregadero de dos pilas: una para fregar y otra para aclarar o escurrir.'],
+  [/1 SENO/, 'Fregadero de una sola pila.'],
+  // Basura
+  [/CUBO PUERTA/, 'Cubos de basura (2 de 30 litros) que van en un mueble de puerta.'],
+  [/METROPOLIS|PARA CAJ[OÓ]N/, 'Cubos de basura para reciclar que van dentro de un cajón grande: se abre el cajón y salen todos.'],
+  [/ENCASTRE/, 'Cubo de basura metido en la encimera con tapa: se tira la basura directamente desde arriba.'],
+  // Luz y enchufes
+  [/FOCO CORNER/, 'Foco LED pequeño para el rincón, debajo de los muebles altos.'],
+  [/FOCO POLAR/, 'Juego de 3 focos LED redondos para debajo de los muebles altos: iluminan la encimera.'],
+  [/REGLETA/, 'Tira de luz LED para dentro de un mueble (por ejemplo una vitrina o una despensa).'],
+  [/VOLTA/, 'Enchufes que se esconden en la encimera y suben al pulsarlos (modelo Volta).'],
+  [/TWIST/, 'Enchufe que se esconde en la encimera y sale al girarlo (modelo Twist).'],
+  // Copete y zócalo
+  [/MEDIA LUNA/, 'Copete redondeado (media caña) entre la encimera y la pared: no se acumula suciedad en la esquina.'],
+  [/MINIMALISTA/, 'Copete fino y recto entre la encimera y la pared, casi no se ve.'],
+  [/RECTANGULAR/, 'Copete recto clásico entre la encimera y la pared.'],
+  [/A JUEGO CON ENCIMERA/, 'Copete del mismo material y color que la encimera.'],
+  [/PET ALTO/, 'Zócalo forrado en PET (el mismo acabado mate de los frentes) de 10 cm de alto.'],
+  [/ALTO 10|ALTO 15/, 'Zócalo de esa altura (en cm) que tapa el hueco entre los muebles bajos y el suelo.'],
+];
+var DESC_CAT_EXTRAS = {
+  'COPETE': 'Pieza que sube un poco por la pared detrás de la encimera: no deja pasar el agua y protege la pared.',
+  'ZÓCALO': 'Tapa de abajo que cubre las patas de los muebles bajos, entre el mueble y el suelo.',
+  'ENCHUFES': 'Enchufes escondidos en la encimera que salen solo cuando hacen falta.',
+  'ENCIMERA': 'La encimera y lo que lleva: uniones, remates, huecos y montaje.',
+  'TIRADORES': 'Lo que se usa para abrir puertas y cajones: tiradores o golas (perfiles sin tirador).',
+  'FREGADEROS': 'Fregaderos y grifos.',
+  'CUBOS DE BASURA': 'Cubos de basura y de reciclaje escondidos dentro de los muebles.',
+  'ILUMINACIÓN LED': 'Luces LED para la encimera o el interior de los muebles.',
+  'ACCESORIOS GENERALES': 'Herrajes y accesorios: apertura sin tirador, bandejas, escuadras, soportes de balda, puertas que se esconden.',
+  'GRIFOS': 'Grifos para el fregadero.',
+  'TRABAJOS ENCIMERA': 'Trabajos de marmolista en la encimera: huecos, cortes, pulidos y montaje.',
+  'INTERIOR DE ARMARIOS': 'Accesorios para dentro de los muebles de puerta: cestos, botelleros, soportes…',
+  'INTERIOR DE CAJONES': 'Organizadores para dentro de los cajones: cuchillos, especias, rollos, platos…',
+  'EXTRACCIÓN DE HUMOS': 'Tubos y piezas para sacar el humo de la campana a la calle.',
+  'PIES Y PATAS': 'Pies y patas para barras, mesas y muebles.',
+  'SOPORTES': 'Soportes para baldas de pared (vistos u ocultos).'
+};
+function descExtra(nombre, cat) {
+  var n = String(nombre || '').toUpperCase().trim();
+  var c = String(cat || '').toUpperCase().trim();
+  if (n) for (var i = 0; i < DESC_EXTRAS.length; i++) {
+    var r = DESC_EXTRAS[i];
+    if (r[2] && !r[2].test(c)) continue;
+    if (r[0].test(n)) return r[1];
+  }
+  if (DESC_CAT_EXTRAS[c]) return DESC_CAT_EXTRAS[c];
+  if (/^EXTRACCI/.test(c)) return 'Tubos y piezas para sacar el humo de la campana a la calle.';
+  return '';
+}
+function _descExtraHtml(nombre, cat) {
+  var d = descExtra(nombre, cat);
+  return d ? '<div class="exdesc">' + eh(d) + '</div>' : '';
+}
+// Debajo de los desplegables del grupo Extras: qué es lo elegido (el artículo o, si no, la categoría)
+function mostrarDescExtra(gid) {
+  var box = document.getElementById('aexd' + gid); if (!box) return;
+  var cat = (document.getElementById('am' + gid) || {}).value || '', art = (document.getElementById('amo' + gid) || {}).value || '';
+  var d = descExtra(art, cat);
+  box.textContent = d ? '\u2139\ufe0f ' + d : '';
+  box.style.display = d ? '' : 'none';
+}
+document.addEventListener('change', function (e) {
+  var m = /^amo?(\d+)$/.exec((e.target && e.target.id) || ''); if (!m) return;
+  var g = ST.groups.find(function (x) { return String(x.id) === m[1]; });
+  if (g && g.tipo === 'extras') mostrarDescExtra(g.id);
+});
 
 function buscarArticuloExtra(gid, q) {
   var cont = document.getElementById('bexr'+gid);
@@ -4786,7 +5006,7 @@ function buscarArticuloExtra(gid, q) {
   var html = '<div style="border:1px solid var(--line);border-radius:8px;max-height:220px;overflow-y:auto">';
   hits.slice(0,30).forEach(function(h){
     html += '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);gap:8px">'
-      +'<div style="font-size:.82rem"><span style="color:var(--muted);font-size:.72rem">'+eh(h.cat)+'</span><br>'+eh(h.art)+'</div>'
+      +'<div style="font-size:.82rem"><span style="color:var(--muted);font-size:.72rem">'+eh(h.cat)+'</span><br>'+eh(h.art)+_descExtraHtml(h.art, h.cat)+'</div>'
       +'<div style="display:flex;align-items:center;gap:8px">'
       +'<span style="font-size:.8rem;color:#2d6a4f">'+(h.precio!=null?h.precio.toFixed(2)+' \u20ac':'')+_siglaHtml(h.prov)+'</span>'
       +'<button class="btn bp bsm" onclick="anadirArticuloRapido('+gid+',\''+h.cat.replace(/'/g,"\\'")+'\',\''+h.art.replace(/'/g,"\\'")+'\')">+</button>'
@@ -5026,7 +5246,7 @@ function _pdfGenerar() {
   var dir=document.getElementById('FD').value||'';
   var tel=document.getElementById('FT').value||'';
   var fecha=document.getElementById('FF').value||'';
-  if(!ST.curNum){ST.curNum=ST.pnum;save();}var num=String(ST.curNum).padStart(4,'0');var condTxt=((document.getElementById('F-COND')||{}).value||'').trim()||c.cond||'';var textoExp=((document.getElementById('F-TEXTO')||{}).value||'').trim();var validezTxt=_validezTxt(fecha);
+  if(!ST.curNum){ST.curNum=ST.pnum;save();}var num=String(ST.curNum).padStart(4,'0');var condTxt=((document.getElementById('F-COND')||{}).value||'').trim();   /* v190: borradas en el presupuesto = sin condiciones (antes volvían las de Ajustes) */var textoExp=((document.getElementById('F-TEXTO')||{}).value||'').trim();var validezTxt=_validezTxt(fecha);
   var logoH=ST.logo?'<img src="'+ST.logo+'" style="max-height:185px;max-width:360px;object-fit:contain">':'<div class="pflogt">'+eh(c.emp||'Tu Empresa')+'</div>';
 
   var totalShown = 0;
@@ -8710,11 +8930,48 @@ function actualizarCatalogoElectro() {
   upBan();
   toast(act + ' actualizados, ' + nue + ' a\u00f1adidos, ' + quitar.length + ' quitados \u2713');
 }
-// Desplegable en dos pasos: al cambiar el tipo, solo sus aparatos, de barato a caro
-function _opcionesElectro(tipo) {
+// v190: colores de los aparatos, leídos del nombre, el modelo, las notas y sus variantes de color
+var _COLORES_E = [['negro','Negro',/negr|black|\bnoir/],['blanco','Blanco',/blanc|white/],['inox','Inox / acero',/inox|acero|stainless/],
+  ['cristal','Cristal',/cristal|vidrio|glass/],['gris','Gris / antracita',/gris|antracit|grafit|titan|grey|gray/],['plata','Plata',/plata|plateado|silver/],
+  ['beige','Beige / crema',/beige|crema|marfil|vainilla/],['oro','Oro / cobre',/\boro\b|dorad|champ[aá]n|cobre|bronce|lat[oó]n/],
+  ['rojo','Rojo',/roj[oa]|\bred\b/],['azul','Azul',/azul|blue/],['verde','Verde',/verde|green/]];
+function _txtE(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+function _coloresDeElectro(e, soloVariante) {
+  var t = _txtE(soloVariante != null ? soloVariante : [e.n, e.modelo, e.notas, (e.variantes || []).map(function(v){ return v[0]; }).join(' ')].join(' '));
+  return _COLORES_E.filter(function(c){ return c[2].test(t); }).map(function(c){ return c[0]; });
+}
+function _pvpListaElectro(e) {
+  var pvp = Math.round((pvpElectro(e.coste, e)+instElectro(e))*100)/100;
+  return _clienteMode ? Math.round(pvp*(1+getIVA()/100)*100)/100 : pvp;   // el precio que se ve en la lista
+}
+// Aparatos que pasan el tipo y los filtros (f: q texto, marca, color, max €), favoritos primero y de barato a caro
+function _listaElectro(tipo, f) {
+  f = f || {};
+  var palabras = _txtE(f.q).split(/\s+/).filter(Boolean);
   return (ST.electro||[]).map(function(e, i){ return {e: e, i: i}; })
-    .filter(function(x){ return (!tipo || tipoElectro(x.e) === tipo) && !_electroTapado(x.e); })
-    .sort(function(a, b){ return ((b.e.fav ? 1 : 0) - (a.e.fav ? 1 : 0)) || ((a.e.coste||0) - (b.e.coste||0)); })   // v185: favoritos primero
+    .filter(function(x){
+      var e = x.e;
+      if ((tipo && tipoElectro(e) !== tipo) || _electroTapado(e)) return false;
+      if (f.marca && e.marca !== f.marca) return false;
+      if (f.color && _coloresDeElectro(e).indexOf(f.color) < 0) return false;
+      if (f.max > 0 && _pvpListaElectro(e) > f.max) return false;
+      if (palabras.length) {
+        var hay = _txtE([e.n, e.marca, e.modelo, tipoElectro(e), e.fam, _clienteMode ? '' : e.notas,
+          (e.variantes || []).map(function(v){ return v[0] + ' ' + v[1]; }).join(' '), _coloresDeElectro(e).join(' ')].join(' '));
+        if (!palabras.every(function(w){ return hay.indexOf(w) >= 0; })) return false;
+      }
+      return true;
+    })
+    .sort(function(a, b){ return ((b.e.fav ? 1 : 0) - (a.e.fav ? 1 : 0)) || ((a.e.coste||0) - (b.e.coste||0)); });   // v185: favoritos primero
+}
+function _cuentaElectro(n) { return n === 0 ? 'Ning\u00fan aparato con estos filtros' : n === 1 ? '1 aparato' : n + ' aparatos'; }
+function _filtrosElectro(gid) {
+  var v = function(id){ var el = document.getElementById(id+gid); return el ? el.value : ''; };
+  return { q: v('al-ebus'), marca: v('al-emarca'), color: v('al-ecolf'), max: parseFloat(v('al-emax')) || 0 };
+}
+// Desplegable en dos pasos: al cambiar el tipo, solo sus aparatos, de barato a caro
+function _opcionesElectro(tipo, f) {
+  return _listaElectro(tipo, f)
     .map(function(x){
       var pvp = Math.round((pvpElectro(x.e.coste, x.e)+instElectro(x.e))*100)/100;
       var marca = x.e.marca ? x.e.marca.charAt(0) + x.e.marca.slice(1).toLowerCase() + ' \u00b7 ' : '';
@@ -8731,11 +8988,19 @@ function coloresElectro(gid) {
   if (!sel || !w || !c) return;
   var e = ST.electro[parseInt(sel.value)], vs = (e && e.variantes) || [];
   w.style.display = vs.length > 1 ? '' : 'none';
+  var fc = (document.getElementById('al-ecolf'+gid)||{}).value || '';   // v190: con un color filtrado, queda marcada esa variante
   c.innerHTML = vs.map(function(v){ var pvp = Math.round((pvpElectro(v[2], e)+instElectro(e))*100)/100; return '<option value="'+eh(v[1])+'">'+eh(v[0])+' \u2014 '+(_clienteMode ? (pvp*(1+getIVA()/100)).toFixed(2)+'\u20ac con IVA' : pvp.toFixed(2)+'\u20ac')+'</option>'; }).join('');
+  if (fc && e) { var k = vs.findIndex(function(v){ return _coloresDeElectro(e, v[0]).indexOf(fc) >= 0; }); if (k >= 0) c.selectedIndex = k; }
 }
 function filtrarElectro(gid) {
   var t = document.getElementById('al-etipo'+gid), s = document.getElementById('al-esel'+gid);
-  if (t && s) s.innerHTML = '<option value="">\u2014 elegir \u2014</option>' + _opcionesElectro(t.value);
+  if (!t || !s) return;
+  var f = _filtrosElectro(gid), lista = _listaElectro(t.value, f), antes = s.value;
+  s.innerHTML = '<option value="">\u2014 elegir \u2014</option>' + _opcionesElectro(t.value, f);
+  // v190: si sigue en la lista, se queda elegido; si solo queda uno, se elige solo
+  if (antes && lista.some(function(x){ return String(x.i) === antes; })) s.value = antes;
+  else if (lista.length === 1) s.value = String(lista[0].i);
+  var cu = document.getElementById('al-ecuenta'+gid); if (cu) cu.textContent = _cuentaElectro(lista.length);
   coloresElectro(gid);
 }
 
@@ -9211,6 +9476,7 @@ function _abPasoIvaCondiciones(d) {
   if (fv && d.validez) fv.value = d.validez;
   var fc = document.getElementById('F-COND');
   if (fc) fc.value = d.condiciones !== undefined ? d.condiciones : (ST.cfg.cond||'');
+  var fdg = document.getElementById('F-DESCG'); if (fdg) fdg.value = '';   // v190: el descuento general es una herramienta; lo que vale es el de cada grupo
   upBan();
 }
 function _abPasoElectro(d) {
@@ -9912,7 +10178,7 @@ async function _pdfBlob() {
   hold.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;overflow:hidden';
   var wrap = document.createElement('div');
   wrap.className = 'pf';
-  wrap.style.cssText = 'width:718px;max-width:none;margin:0;padding:0;background:#fff';
+  wrap.style.cssText = 'width:718px;max-width:none;margin:0;padding:0 10px 0 0;box-sizing:border-box;background:#fff';   // v190: 10 px de aire a la derecha (si no, en el móvil se cortaba el €)
   wrap.innerHTML = document.getElementById('PF').innerHTML;
   hold.appendChild(wrap);
   document.body.appendChild(hold);

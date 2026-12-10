@@ -735,7 +735,7 @@
   }
   // Bloque «Tu cocina» del PDF del cliente cuando no se ha elegido combinación: el 3D con los colores del presupuesto.
   function htmlCocina3d(taller) {
-    var cb = coloresPresupuesto(), s3 = svg3d(cb, null, 760, 440);
+    var cb = coloresPresupuesto(), s3 = svg3d(cb, null, 760, 486);   // v190: proporciones de la cámara de la Libreta (1000×640); con 440 de alto se cortaba abajo
     if (!s3) return '';
     var pc = '-webkit-print-color-adjust:exact;print-color-adjust:exact';
     var fila2 = function (et, c) { return c ? '<tr><td style="width:44px;padding:4px"><span style="display:inline-block;width:34px;height:24px;border-radius:4px;border:1px solid #bbb;background:' + c.hex + ';' + pc + '"></span></td>'
@@ -743,7 +743,7 @@
     var tabla = cb ? '<table style="border-collapse:collapse;margin-top:6px">' + (cb.altos && cb.bajos && cb.altos.id !== cb.bajos.id ? fila2('Altos', cb.altos) + fila2('Bajos', cb.bajos) : fila2('Frentes', cb.bajos)) + fila2('Encimera', cb.encimera) + '</table>' : '';
     return '<div class="pfcolores" style="margin-top:14px;page-break-inside:avoid;break-inside:avoid">'
       + (taller ? '<h3 style="font-size:1rem;margin:14px 0 6px">La cocina</h3>' : '<div class="pfsec">Tu cocina</div>')
-      + s3.replace('class="gc-svg gc-3d"', 'style="width:100%;max-width:640px;height:auto;border-radius:6px;' + pc + '"') + tabla
+      + s3.replace('class="gc-svg gc-3d"', 'width="640" height="409" style="width:100%;max-width:640px;height:auto;border-radius:6px;' + pc + '"') + tabla
       + '<div style="font-size:.75rem;color:#888;margin-top:4px">' + (cb ? 'Con los colores del presupuesto (vista orientativa).' : 'Vista orientativa; los colores se eligen con la guía de colores.') + '</div></div>';
   }
 
@@ -939,10 +939,10 @@
         + '<td style="padding:4px 6px;color:#666;font-size:.8rem;width:80px">' + et + '</td><td style="padding:4px 6px"><b>' + eh(c.nombre) + '</b>' + (detalle(c) ? ' <span style="color:#777;font-size:.8rem">' + eh(detalle(c)) + '</span>' : '') + '</td></tr>';
     };
     var cb = { titulo: col.titulo, altos: col.altos, bajos: col.bajos, columna: col.columna, encimera: col.encimera, tirador: col.tirador, gola: col.gola };
-    var eCol = { sueloHex: col.suelo, paredHex: col.pared }, s3 = svg3d(cb, eCol, 760, 440);   // también en la ficha de taller
+    var eCol = { sueloHex: col.suelo, paredHex: col.pared }, s3 = svg3d(cb, eCol, 760, 486);   // también en la ficha de taller (v190: 486 de alto, como la cámara)
     var pc = '-webkit-print-color-adjust:exact;print-color-adjust:exact';
     var svg = taller || s3 ? '' : dibujo(cb, eCol, 170).replace('class="gc-svg"', 'style="width:100%;max-width:300px;height:auto;border-radius:6px;' + pc + '"');
-    if (s3) s3 = '<div style="margin:4px 0 8px">' + s3.replace('class="gc-svg gc-3d"', 'style="width:100%;max-width:640px;height:auto;border-radius:6px;' + pc + '"')
+    if (s3) s3 = '<div style="margin:4px 0 8px">' + s3.replace('class="gc-svg gc-3d"', 'width="640" height="409" style="width:100%;max-width:640px;height:auto;border-radius:6px;' + pc + '"')
       + '<div style="font-size:.75rem;color:#888">' + (taller ? 'La cocina con estos colores.' : 'Tu cocina con estos colores (vista orientativa).') + '</div></div>';
     return '<div class="pfcolores" style="margin-top:14px;page-break-inside:avoid;break-inside:avoid">'
       + (taller ? '<h3 style="font-size:1rem;margin:14px 0 6px">Colores: ' + eh(col.titulo) + '</h3>' : '<div class="pfsec">Colores elegidos · ' + eh(col.titulo) + '</div>') + s3
