@@ -716,7 +716,7 @@
   // Para el PDF del cliente si no hay combinación elegida ni 3D: la encimera elegida.
   function htmlEncimera() {
     var c = window.ST && ST.encimeraPres; if (!c) return '';
-    return '<div class="pfcolores" style="margin-top:14px;page-break-inside:avoid"><div class="pfsec">Encimera</div><table style="border-collapse:collapse"><tr><td style="width:44px;padding:4px"><span style="display:inline-block;width:34px;height:24px;border-radius:4px;border:1px solid #bbb;background:' + c.hex + ';-webkit-print-color-adjust:exact;print-color-adjust:exact"></span></td>'
+    return '<div class="pfcolores" style="margin-top:14px;page-break-inside:avoid"><div class="pfsec">Encimera</div><table style="border-collapse:collapse"><tr><td style="width:56px;padding:4px"><span style="display:inline-block;width:46px;height:32px;border-radius:4px;border:1px solid #bbb;background:' + fondoMu(c) + ';-webkit-print-color-adjust:exact;print-color-adjust:exact"></span></td>'
       + '<td style="padding:4px 6px"><b>' + eh(c.nombre) + '</b> <span style="color:#777;font-size:.8rem">' + eh(detalle(c)) + '</span></td></tr></table>'
       + '<div style="font-size:.75rem;color:#888;margin-top:4px">Color orientativo: el tono real se ve en la muestra.</div></div>';
   }
@@ -738,7 +738,7 @@
     var cb = coloresPresupuesto(), s3 = svg3d(cb, null, 760, 486);   // v190: proporciones de la cámara de la Libreta (1000×640); con 440 de alto se cortaba abajo
     if (!s3) return '';
     var pc = '-webkit-print-color-adjust:exact;print-color-adjust:exact';
-    var fila2 = function (et, c) { return c ? '<tr><td style="width:44px;padding:4px"><span style="display:inline-block;width:34px;height:24px;border-radius:4px;border:1px solid #bbb;background:' + c.hex + ';' + pc + '"></span></td>'
+    var fila2 = function (et, c) { return c ? '<tr><td style="width:56px;padding:4px"><span style="display:inline-block;width:46px;height:32px;border-radius:4px;border:1px solid #bbb;background:' + fondoMu(c) + ';' + pc + '"></span></td>'
       + '<td style="padding:4px 6px;color:#666;font-size:.8rem;width:80px">' + et + '</td><td style="padding:4px 6px"><b>' + eh(c.nombre) + '</b></td></tr>' : ''; };
     var tabla = cb ? '<table style="border-collapse:collapse;margin-top:6px">' + (cb.altos && cb.bajos && cb.altos.id !== cb.bajos.id ? fila2('Altos', cb.altos) + fila2('Bajos', cb.bajos) : fila2('Frentes', cb.bajos)) + fila2('Encimera', cb.encimera) + '</table>' : '';
     return '<div class="pfcolores" style="margin-top:14px;page-break-inside:avoid;break-inside:avoid">'
@@ -762,10 +762,15 @@
     return svg3d(cb, col ? e : null, 600, 384) || (cb ? dibujo(cb, e) : '');
   }
 
+  // v193: muestra real del acabado (foto de la tarifa del fabricante) donde la hay; si no, el color plano.
+  var FOTOS_MU = {};
+  'bf-alabama-arcilla bf-alabama-blanco bf-alabama-coco bf-alabama-hamilton bf-alabama-mineral bf-alabama-piedra bf-austria-amundsen bf-austria-antracita bf-austria-mallado bf-berlin-blanco bf-berlin-conac bf-berlin-natural bf-berlin-tabaco bf-boston-artico bf-boston-nebraska bf-canada-eucalipto bf-canada-gris bf-canada-nudos bf-jaen-nogal bf-jaen-roble bf-lugo-blanco bf-lugo-perla bf-lux-aguamarina bf-lux-blanco bf-lux-forest bf-lux-grisclaro bf-lux-negro bf-materia-alba bf-materia-aura bf-materia-carbon bf-materia-plomo bf-materia-serena bf-materia-taupe bf-mino-blanco bf-mino-perla bf-petra-marmol bf-petra-pizarra bf-roma-beige bf-roma-bolcas bf-roma-bolnat bf-roma-caramelo bf-roma-glacial bf-roma-miel bf-roma-oleo bf-sidney-blanco bf-sidney-cacao bf-sidney-ceniza bf-sidney-coco bf-sidney-grisosc bf-sidney-latte bf-sidney-liquen bf-sidney-negro bf-sidney-terra bf-sil-blanco bf-sil-casella bf-sil-casnogal bf-sil-halifax bf-sil-tabaco bf-suiza-blanco bf-suiza-luna bf-suiza-natural bf-suiza-trufa bf-toronto-cemento bf-toronto-tiza en-blanco en-casella en-grafito en-grisclaro en-halifax en-halifaxt en-hamilton en-hormigon en-hormigonosc en-marmol en-negro en-pietra en-pizarra en-quarzb en-quarzn en-roblenat'.split(' ').forEach(function (id) { FOTOS_MU[id] = 1; });
+  function fotoMu(c) { return c && FOTOS_MU[c.id] ? (/^en-/.test(c.id) ? 'img/encimeras/' : 'img/frentes/') + c.id + '.webp' : ''; }
+  function fondoMu(c) { var f = fotoMu(c); return f ? c.hex + ' url(' + f + ') center/cover' : c.hex; }
   function detalle(c) { return [c.fab, c.serie, c.uso === F && c.mat && c.mat !== c.serie ? c.mat : ''].filter(Boolean).join(' · '); }
   function fila(et, c) {
     if (!c) return '';
-    return '<div class="gc-fila"><span class="gc-mu" style="background:' + c.hex + '"></span><span><small>' + et + '</small><b>' + eh(c.nombre) + '</b>'
+    return '<div class="gc-fila"><span class="gc-mu" style="background:' + fondoMu(c) + '"></span><span><small>' + et + '</small><b>' + eh(c.nombre) + '</b>'
       + (detalle(c) ? '<em>' + eh(detalle(c)) + '</em>' : '') + '</span></div>';
   }
   function textoGrupo(cb, tope) {
@@ -935,7 +940,7 @@
     if (!col) return '';
     var fila2 = function (et, c) {
       if (!c) return '';
-      return '<tr><td style="width:44px;padding:4px"><span style="display:inline-block;width:34px;height:24px;border-radius:4px;border:1px solid #bbb;background:' + c.hex + ';-webkit-print-color-adjust:exact;print-color-adjust:exact"></span></td>'
+      return '<tr><td style="width:56px;padding:4px"><span style="display:inline-block;width:46px;height:32px;border-radius:4px;border:1px solid #bbb;background:' + fondoMu(c) + ';-webkit-print-color-adjust:exact;print-color-adjust:exact"></span></td>'
         + '<td style="padding:4px 6px;color:#666;font-size:.8rem;width:80px">' + et + '</td><td style="padding:4px 6px"><b>' + eh(c.nombre) + '</b>' + (detalle(c) ? ' <span style="color:#777;font-size:.8rem">' + eh(detalle(c)) + '</span>' : '') + '</td></tr>';
     };
     var cb = { titulo: col.titulo, altos: col.altos, bajos: col.bajos, columna: col.columna, encimera: col.encimera, tirador: col.tirador, gola: col.gola };
@@ -1065,7 +1070,7 @@
     + 'body.gc-imprimiendo .gc-mu,body.gc-imprimiendo .gc-svg *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}';
 
   window.GUIA_COLORES = { BASE: BASE, FAM: FAM, recomendar: recomendar, catalogo: catalogo, filtrar: filtrar, abrir: abrir, cerrar: cerrar, texto: texto, CLAVE: CLAVE,
-    MATS_ENC: MATS_ENC, encimerasCatalogo: encimerasCatalogo, elegirEncimera: elegirEncimera, htmlEncimera: htmlEncimera, cargar3d: cargar3d, coloresPresupuesto: coloresPresupuesto, htmlCocina3d: htmlCocina3d, buscarColor: buscarColor, piezasCascoLibreta: piezasCascoLibreta, htmlSolo3d: htmlSolo3d, hay3d: function () { return !!(M3D && plano3d()); }, vistaElegida: vistaElegida, cascoPara: cascoPara, grupoDe: grupoDe, RECETAS: RECETAS, GOLAS: GOLAS, golaPara: golaPara, grupoPresupuesto: grupoPresupuesto, colorDeCodigo: colorDeCodigo, ncsHex: ncsHex, datosHex: datosHex, htmlPresupuesto: htmlPresupuesto, elegir: elegir, tomarColor: tomarColor };
+    MATS_ENC: MATS_ENC, fotoMu: fotoMu, fondoMu: fondoMu, encimerasCatalogo: encimerasCatalogo, elegirEncimera: elegirEncimera, htmlEncimera: htmlEncimera, cargar3d: cargar3d, coloresPresupuesto: coloresPresupuesto, htmlCocina3d: htmlCocina3d, buscarColor: buscarColor, piezasCascoLibreta: piezasCascoLibreta, htmlSolo3d: htmlSolo3d, hay3d: function () { return !!(M3D && plano3d()); }, vistaElegida: vistaElegida, cascoPara: cascoPara, grupoDe: grupoDe, RECETAS: RECETAS, GOLAS: GOLAS, golaPara: golaPara, grupoPresupuesto: grupoPresupuesto, colorDeCodigo: colorDeCodigo, ncsHex: ncsHex, datosHex: datosHex, htmlPresupuesto: htmlPresupuesto, elegir: elegir, tomarColor: tomarColor };
   window.abrirGuiaColores = abrir;
   window.GUIA_COLORES.cargarTendencias = cargarTendencias;
   window.GUIA_COLORES.tendencias = function () { return TEND; };

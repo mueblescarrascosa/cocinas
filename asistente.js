@@ -173,7 +173,7 @@
     }).join('');
     sc.disabled = !tipo;
     var mu = $('ASIS-ENC-MUESTRA');
-    if (mu) mu.innerHTML = actual ? '<span style="background:' + eh(actual.hex) + '"></span><b>' + eh(actual.nombre) + '</b> · ' + eh([actual.fab, actual.serie].filter(Boolean).join(' · ')) + ' <small class="mut">(tono orientativo)</small>' : '';
+    if (mu) mu.innerHTML = actual ? '<span style="background:' + eh(G.fondoMu ? G.fondoMu(actual) : actual.hex) + '"></span><b>' + eh(actual.nombre) + '</b> · ' + eh([actual.fab, actual.serie].filter(Boolean).join(' · ')) + ' <small class="mut">(tono orientativo)</small>' : '';
   }
 
   // Lo que se ve en los pasos 4 y 5 (la elegida y el total), al día.

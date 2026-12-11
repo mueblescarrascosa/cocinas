@@ -126,10 +126,18 @@ select:disabled{background:var(--bg);color:var(--muted);cursor:not-allowed}
 .exdesc{font-size:.74rem;color:var(--muted);line-height:1.35;margin-top:2px;font-weight:400}
 .exdesc-caja{margin:6px 0 10px;padding:7px 10px;background:#f4f1ea;border-radius:7px;color:var(--ink2)}
 .exdesc::after{content:"";display:block;clear:both}
-.exfoto{float:left;width:52px;height:52px;object-fit:cover;border-radius:6px;margin:1px 8px 2px 0;background:#fff;border:1px solid #e3ddd0;cursor:zoom-in}
+.exfoto{float:left;width:52px;height:52px;object-fit:contain;border-radius:6px;margin:1px 8px 2px 0;background:#fff;border:1px solid #e3ddd0;cursor:zoom-in}
 .exdesc-caja .exfoto{width:72px;height:72px}
 #EXFOTOV{position:fixed;inset:0;z-index:9999;background:rgba(20,18,15,.88);display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}
 #EXFOTOV img{max-width:100%;max-height:80vh;border-radius:8px;background:#fff}
+.efoto{float:left;width:44px;height:44px;object-fit:contain;background:#fff;border:1px solid #e3ddd0;border-radius:6px;margin:0 8px 2px 0;cursor:zoom-in}
+.efoto-elegir{float:none;vertical-align:bottom}
+.efoto-elegir{width:64px;height:64px}
+.cajcmp{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.cajcmp>div{border:1px solid var(--line);border-radius:8px;padding:8px;background:#fff}
+.cajcmp>div.on{border-color:#2f5a23;box-shadow:0 0 0 2px #c3dbb9}
+.cajcmp img{width:100%;height:130px;object-fit:contain;background:#fafafa;border-radius:6px}
+.cajcmp .sinfoto{height:130px;display:flex;align-items:center;justify-content:center;color:#999;font-size:.8rem;background:#fafafa;border-radius:6px}
 .exfotov-x{color:#fff;margin-top:10px;font-size:.9rem}
 .pfimg{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 0}
 .pfimg img{max-width:100%;max-height:225mm;object-fit:contain;border-radius:6px;display:block}
@@ -393,7 +401,7 @@ body.bloq #ESTADO-AVISO { display:block; }
 </head>
 <body>
 <nav>
-  <div class="logo">&#x1FAB5; <span class="logo-name" id="NOMBRE-EMP">Presupuestos </span><span style="font-size:.79rem;opacity:.45;font-family:'DM Sans',sans-serif;font-weight:400;letter-spacing:.03em" id="APPVER">v192</span></div>
+  <div class="logo">&#x1FAB5; <span class="logo-name" id="NOMBRE-EMP">Presupuestos </span><span style="font-size:.79rem;opacity:.45;font-family:'DM Sans',sans-serif;font-weight:400;letter-spacing:.03em" id="APPVER">v193</span></div>
   <button onclick="go('b')" class="on" id="nb">Presupuesto</button>
   <button onclick="go('c')" id="nc" class="hide-cliente">Cat&#225;logo</button>
   <button onclick="go('s')" id="ns" class="hide-cliente">Configuraci&#243;n</button>
@@ -2975,6 +2983,17 @@ function instClienteElectro(tipo) {
   var rec = T.recCliente != null ? T.recCliente : 25;
   return {base: v, precio: Math.round(v * (1 + rec/100)), rec: rec};
 }
+// v193: foto del aparato (img/electro/<código sin espacios ni guiones>.webp, de la tienda de ALMCE o de Johnson). Si el color no tiene, la de otro color del mismo aparato.
+var FOTO_ELECTRO = {};
+'3BC065MX 3BC095MN 3BC095MX 3BF276NX 3BF356EX 3BH263MB 3BH263MX 3BI997GX 3BT262MB 3BT262MX 3BT263MB 3BT263MN 3BT263MX 3BT267MX 3CB4130X3 3CB4821X3 3CB5159N3 3CG5172B2 3CG5172N2 3CG6112X3 3CP5002B3 3CP5002N3 3CW5179B3 3EB715ER 3EB720XR 3EB864FR 3EB865ERS 3EB865FR 3EBC963ER 3EBC983ER 3ETG563QB 3ETX464BB 3ETX563CB 3FIE734S 3HB1000X0 3KFD655NI 3KFE550WI 3KFE551WI 3KID834F 3KIE734F 3KUE037S 3SB288BE 3SB582BE 3TI979B 3TI983B 3TI987B 3TS273BA 3TS3107BD 3TS384BT 3TW773B 3TW885B 3VF5012NP 3VN4031BA 3VS572BP 3VS572IP 3WG3112X2 AFC87628MST APICE60X APICE90X AS600 AS750 AVINTAGEAVI47XDZA AVU27TDZB1 B1RCNE364G B1RCNE364W B1RCNE404W B1RMLNE444W B1XW752WSPT B3RCNE564HG B3WBT48435WB B5DBT48437WB BBCM12300X BBCM13300B BBCM13300XC BBIE12100XD BBIE18300W BC448M4D8JS BCHA275E4SN BCNA275E4SN BCNA306E4SN BCNE400E40SN BDFS26046XQ BDSA250K4SN BEL554MB0 BEL623MS3 BFL524MW0 BHA6S69M6DB9JS BHA6SD696M6DB9S BI44221ABG BIM320G41X BIWDIL861485EU BIWDWG751482EUN BIWDWG861485EU BM1WFT3822W BM3T37230W BM3T38220WB BM3WFT31041WB BMOB17131X BOREA60X BRB38G705DWWEF BSSA210K4SN BU1104N BU1154HCN BUILTINSTEELBLACK CA4MWNBB6N CBD485TWME1S CBG6251X CBG7341B1 CBT6252X1 CCH1756NFINT CCH1824EW CCH1824EX CCH326DW CCH326DX CCHCV4521M CCHMD803X CCIG9322 CCLH17023W CCLH17023X CCVB151 CCVG4645 CDG6CBG CDG7CBP8B CF1PH854W CF2PH14321W CF2PH14321X CF2PV24024W CF3C7F0W CF3C7F0X CGC4GAIALNAT CH63CC4U2 CI6021BK CI631BK CLA6S10WSM CLA8J14WTH CLAV8424INT CLVM3624I CLVM403W CLVM403X CMG2071DS CMG20TNMB CMG7241B1 CMGI201EX CMICIM122 CMICM5020GW CMICM6020GX CMICP100 CMLS68EW CMXC25DCS CMXG25DCS CMXG25DCW CNBQL3518EV CNBQT3518E CNCQ2T518EB CNCQ2T518EW CNCQ2T518EX CNCQ2T620EB CNCQ2T620EW CNCQ2T620EX CNL6415BLANCO CNL6415INOX CNL6415NEGRO CNL6415PLUS CNL6415PLUSINOX CNL6610SINOX CORO60X1 CORO90X1 CPCGM3F3122W CPCGY2313W CPF110B1 CPGS423X CSM320W CSOEH8A2TES CTP63SCE1 CWC034 DBB97AM60 DFS240EWBLANCO DFS240EXINOX DFT63AC50 DG3ISLA985 DIB97IM50 DUERO80XA1 DV8120N DV90DG52A0ABEC DVN05320W DVN05320X DVS05024W DVS05024X DW60M6050BBEO DW70H73YCFEU1 ECB77220GBK ECG5811BK ECG5811X ED631HQ26E EDB4610I EDB6130I EDW4610WH EDW4610X EDW4710WH EDW4710X EDW6130WH EDW6130X EFC1722NFISL EFC18220NFWH EFC20320NFEX EFS0513I EFT1432STWH EFT1612WH EGH6333BOX EH631BJB6E EHF6241FOK EIT6328R EMW2020IGX EMW2020IX EN7F4722AN EN7W3866OF EN7W4862OF ENCASTRABLEGRANDHEAT EOE4520X EOE4530BK EOE4530X EOE6040X EOE7040BK EOE7040WH EOE7040X EOE8411PX ETS3LE16S EVT6328R EWF6000WH EWF6200WH EWF9400I EWS8400I EY29B837 F1P1CY2T F4WR6013A0W FAB50LCR5 FAB50RBL5 FAB50RCR5 FAB50RCRB5 FAB50RRD5 FC331NFA FEL023MS2 FFB62427ZM FFB62427ZW FFB73527ZM FFB8258WVSP FIDCPN615L FIDCPX625L FIDCX100 FSB32610Z FSE62417P GALI60N GALI60W GALI60X GASFHNL7054GTCXSE GBC63110KBB GBC64000KBNNAT GD27S7S GD9N3B37 GDS8N137 GFG2 GG633B GLT51PZGSZ GS400M GS400P GS600 GS600BK GS600PLUS2VEL GTPLUS45BK GTPLUS45WH GTPLUS45X GUADIANA80W GUADIANA86DRY GZC63310XBNNAT H20MOBP1G H38FMWID4ID27N H38SIDBF7XS HAI633CDE1 HAI63DC HAIH6IEMCF HAIZEA60N HAIZEA60W HAIZEA70N HAIZEA70W HAIZEA90N HAIZEA90W HAM4S59DF HAMS518EW HAPY6CBS4BGVOC HBQW5518E HBQW5519E HBW5518E HD80E929ES HD90A2939IB HD90A3959S HD90A3979S HFR5719ENMG HFR5719EWMG HI6311BSCE HIC63402T HIGG64103SX HII63205MT HIIS63206M HIXI64700UF HLB8400 HLB8400CRISTALNEGRO HLB8510PCRISTALNEGRO HLC8400 HLC8400CRISTALBLANCO HLC8406CRISTALNEGRO HLC8440 HLX640BUT HS522E10W HSC6350INOX HTR3620ENMG HTW5618CNMG HTW7620DNGB HTW7620DNGW HW80BP1439NIB HW90BP14929AS HWS34GGH1 IAS6003 IAS6024 IB5003BK IBS6303E2BK INSB6028BK IRD5100 ISLAFAROSEBK ISLALEGEND900XGBK ISLAVEGAX ISN8426BK IZS67620MST JAMA230BN JAMA3BB JAMA3BN1 JAMA3BX1 JAMA4BN JAMA4BN1 JAMA4BX1 JAMA4BX1A JAMA575BN JAMA575BX JAMA590BN JAMA590BX JCOFFE45 JINDU3292B JINDU329FLEX JINDU3Z JINDU3Z32FLEX JINDU3Z32FLEXB JINDU3Z32FLEXM JINDU3ZB JINDU4FLEX JINDUTOTAL JOMI20BINT JOMI20NINT JOMI20XINT JOMI28BINT JOMI28NINT JOMI28XINT JOR45TB JOR45TN JOR45TX JOR50 JOR50MI JOR56RN JOR65N JOR65X JOR70B JOR70CB JOR70CX JOR70N JOR70NQ JOR70X JOR70XP JORKEEP JR4D1986ENDX JRC177DNTS JRC177EINT JRC177ENT JRC1805EN1W JRC1805EN1X JRC185EN2DX JRC185EN2GN JRC185EN2W JRC185EN2X JRC186DNSW JRC186DNSX JRC188ENW JRC188ENX JRC195ENTS JRC197DNTS JRC200AN2DX JRC200AN2X JRC200CN2DX JRC200CN2W JRC200CN2X JRC200ENW2 JRC200ENX2 JRC201EN2GN JRC201EN2GW JRD1736ENW JRD1736ENX JRD1848ENW2 JRD1848ENX2 JRFS1986ENDX JRFS1986ENGW JRR177ET JRR81INT JRR81ZINT JRR82ZINT JRR851E JRR851ZE JRSS1799ENX JRVN24FB25 JRVN7SB87 JRZ177ENT JRZ81INT JUNOIXF50 JVICA2302 JVICA3303 JVICA4201 JWAS10ESINT JWAS10EW JWAS10EX JWAS12EINT JWAS12ESINT JWAS13EW JWAS13EX JWAS14AW JWAS14AX JWAS14BINT JWAS14BSINT JWAS14BX JWAS14DXN JWAS14EINT JWAS14ESINT JWAS15DW JWAS15DX JWAS15DXN KBT9L4VN KG49NSBBF KGN36NWEA KGN36VIED KGN392WCF KI81RADD0 KI86NHFE0 KIR81ADD0 KIV86VSE0 KLTI9L4X KON608B KON608N KON908B KU21WAHG0 KUW20VHF0 KUW21AHG0 L6FBI947P L7005CI LASOMMELIERELSBU51 LASOMMELIEREMZ135D LEGEND9000XGBK LFN7G8434F LIBIS90RN LWN7E8636F MARA6075X MARISFMA654IFPXS MBNA900B MBNA900X MC20DENC MC20MBK MCB200MMWH MCB200MMX MCMI208GDIP MD5007BK MD5007WH MD5008BK MD5008WH MDS8008BK MDS8008WH MDS8008X MDWEF1433DWWA MDWPF1333CSSWEEU ME4006X MFD60S080X1 MG23A7013CTEC MI2061CE MI2115 MIC201EX MIG2130 MIH7480Y225GKH1 MS20A3010ALEC MSEG620FIINOX MSEG620FINEGROINOX MWEFS20G MWEFS20GBLANCO MWEFS25GBLANCO MWEFS25GINOX MWFS20GBLANCO MWFS20GNEGRO NAVIA60A1 NFL342CBLANCO NIKOLATESLAFLAMEEVOBL NIKOLATESLAHPEVOBLA NIKOLATESLAVELVETBLA NILO90 NOTUSINOX NZ63T3706A1UR OPENSUITESUPBLMATF80 PPC6A6I10 PROFESSIONAL500 PROFESSIONAL750 PROFESSIONAL750L PV332CN PVS611B16E RB34C672EWWEF RB38C600CS9EF RB38C603DSAEF RB38C675CS9EF RB390N4AWE RB440N4BCE RB440N4BWE RBF48650BLANCO RBF48650INOX RH90V9PV2N ROMMERFD229 RSL10130BLANCO RSL75640INOX RSSE415M41GN RT267D4AWE RT422N4ACE RT641N4AIE RTF2510 RVU10008 RVU10020 S9L1741D SCI3002BK SEASHELLWHMATF80 SECASEVEN SECATRESPLUS SES7004X SIROCO608NX SIROCO908NX SIROCO908TNX SLIMLINE60BLANCA SMART70X SMARTLINEARFSL86HXS SN61IX12TE SOMMELIEREECS802Z SOMMELIERELS24A SOMMELIERESLS117 SOP6900TN SOP6900TX SR775PO STFABBL3 SUPERLINE60BLANCOV2 SUPERLINE60INOXV2 TFB5160WH TFB5160X THUNDERWHA90LX TL6310BLANCO TL6310INOX TL6310NEGRO TN604 TS190340N TSE1284N TSE1524N TUNDRA82BI TZ6415 TZC63120 UC10STDBLACK VAYU52X1 VENTI604X VENTI706X VENTI906X VI30117X VICTORIA760B VK5000X VOLAISLANDIXA90 VOSTOK660B VTC59 W2IHD526A W8IHP42LSC WD3M841BWIES WF1Q1041BW WF1Q8041BW WGE03200EP WHC18T323 WHC20T152 WHSP70T121 WI12W327ES WI14W542ES WIW24307ES WIW28302ES WKD28260ES WM20741WSP WQA23300ES WTR83200ES WUU28T63ES WW80FG3M05AWEC WW90CGC04DABEC WW90FG3M05TWEC XF1C3TB1FW XF1C3TB1FX XI6B0S3FSB XLS150 XPER60F XPER80F XS6B0S3FSB'.split(' ').forEach(function(c){ FOTO_ELECTRO[c] = 1; });
+function fotoElectro(e, codigo) {
+  var cs = [codigo, e && e.modelo].concat(((e && e.variantes) || []).map(function(v){ return v[1]; }));
+  for (var i = 0; i < cs.length; i++) { var k = String(cs[i] || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (k && FOTO_ELECTRO[k]) return 'img/electro/' + k + '.webp'; }
+  return '';
+}
+function _fotoElectroHtml(src, cls) {
+  return src ? '<img class="efoto' + (cls ? ' ' + cls : '') + '" src="' + src + '" alt="Foto" loading="lazy" title="Ver la foto en grande" onclick="verFotoExtra(this.src,event)" onerror="this.remove()">' : '';
+}
 function _findElectro(l) {
   if (l && l.soloInst) return null;
   var L = ST.electro || [];
@@ -3296,7 +3315,7 @@ function _mostrarVentanaExtras(g) {
       priceLabel = '+'+eff.toFixed(2)+' \u20ac';
     }
     html += '<tr style="border-bottom:1px solid #e4e4f0">'
-      +'<td style="padding:7px 8px">'+eh(label)+_descExtraHtml(ex.n)+'</td>'
+      +'<td style="padding:7px 8px">'+eh(label)+_descExtraHtml(ex.n, '', ex.cod)+'</td>'
       +'<td style="padding:7px 8px;text-align:right;font-weight:600">'+priceLabel+_siglaHtml(ex.prov)+'</td>'
       +'<td style="padding:7px 8px;text-align:center">'+(_extraVariasUd(ex)
         ? '<input type="number" data-i="'+i+'" value="0" min="0" max="9" style="width:54px;text-align:center;padding:5px 4px;font-size:.9rem">'
@@ -3665,6 +3684,40 @@ var HERR_NOMBRES = {uniset:'Uniset', atira:'Atira', avantech:'Avantech', evobox:
   wurth:'W\u00fcrth Softline', sensys:'Briforma Sensys', bri_cromo:'Briforma cromo', bri_antracita:'Briforma antracita', myc_classic:'Menage Classic', myc_flat:'Menage Flat', db_kline:'DB K-Line', normal:'normal', '50kg':'50 kg',
   expulsion:'expulsi\u00f3n', quadro:'Quadro', actro:'Actro', plata:'plata', blanco:'blanco', antracita:'antracita',
   push:'push to open'};
+// v193: qué diferencia hay entre los cajones (con foto) y lo que cuesta cada uno, de menos a más. Se elige desde aquí.
+var CAJONES_INFO = {
+  uniset: {foto: 'uniset', txt: 'Cajón metálico sencillo de Briforma, en plata. Laterales de chapa redondeados y cierre suave. El más básico: cumple bien en cocinas de precio ajustado.'},
+  evobox: {foto: '', txt: 'Cajón de Würth en blanco o grafito. Laterales metálicos rectos y guía con cierre suave. Buena relación calidad-precio.'},
+  atira: {foto: 'atira', txt: 'Cajón de laterales rectos y finos, en plata, blanco o antracita. Guía normal, reforzada para 50 kg o con apertura por presión (sin tirador). El equilibrio entre diseño y precio.'},
+  avantech: {foto: 'avantech', txt: 'El de más diseño: laterales muy finos y rectos, en antracita. Guía Quadro o Actro (más suave y aguanta más peso). Para cocinas de gama alta.'}
+};
+function _precioCajonGama(k) {
+  try { var sel = {cajon: k, color: (HERR_COLORES_GAMA[k] || ['plata'])[0], guia: (HERR_GUIAS[k] || ['normal'])[0]}; return herrPrecio(_herrCajon(sel, 180, false)) || 0; } catch(e) { return 0; }
+}
+function compararCajones(gid) {
+  var g = ST.groups.find(function(x){ return x.id === gid; }), act = g ? herrSel(g).cajon : '';
+  var ks = Object.keys(CAJONES_INFO).map(function(k){ return {k: k, p: _precioCajonGama(k)}; }).sort(function(a, b){ return a.p - b.p; });
+  var max = Math.max.apply(null, ks.map(function(x){ return x.p; })) || 1;
+  var html = '<div class="cajcmp">' + ks.map(function(x, i){
+    var c = CAJONES_INFO[x.k];
+    return '<div class="' + (x.k === act ? 'on' : '') + '">'
+      + (c.foto ? '<img src="img/cajones/' + c.foto + '.webp" alt="Cajón ' + eh(HERR_NOMBRES[x.k]) + '" onclick="verFotoExtra(this.src,event)" style="cursor:zoom-in">' : '<div class="sinfoto">Sin foto</div>')
+      + '<div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0 2px"><b>' + eh(HERR_NOMBRES[x.k]) + '</b>'
+      + '<span title="Precio comparado con los demás" style="color:#2d6a4f;font-weight:700">' + (x.p ? '\u20ac'.repeat(Math.max(1, Math.round(x.p / max * 3))) : '') + '</span></div>'
+      + '<div style="font-size:.8rem;color:#444">' + eh(c.txt) + '</div>'
+      + (g ? '<button type="button" class="btn ' + (x.k === act ? 'bgh' : 'bp') + ' bsm" style="margin-top:6px;width:100%" onclick="setGroupHerr(' + gid + ',\'cajon\',\'' + x.k + '\');cerrarCajones()">' + (x.k === act ? '\u2713 Elegido' : 'Elegir') + '</button>' : '')
+      + '</div>';
+  }).join('') + '</div>';
+  var m = document.getElementById('CAJCMP');
+  if (!m) { m = document.createElement('div'); m.id = 'CAJCMP'; document.body.appendChild(m);
+    m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9000;display:flex;align-items:center;justify-content:center;padding:12px';
+    m.onclick = function(ev){ if (ev.target === m) cerrarCajones(); }; }
+  m.style.display = 'flex';
+  m.innerHTML = '<div style="background:#fff;border-radius:10px;max-width:920px;width:100%;max-height:92vh;overflow:auto;padding:14px 16px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h3 style="margin:0">Qué cajón elegir</h3>'
+    + '<button class="btn bgh bsm" onclick="cerrarCajones()">Cerrar</button></div>'
+    + '<p style="font-size:.8rem;color:var(--muted);margin:0 0 10px">Ordenados de más barato a más caro. Todos cierran suave; cambian el diseño de los laterales, los colores y la guía.</p>' + html + '</div>';
+}
+function cerrarCajones() { var m = document.getElementById('CAJCMP'); if (m) m.style.display = 'none'; }
 function _rgPasoHerrajes() {
   if (!hayHerr()) return;
   ST.groups.forEach(function(g){
@@ -3682,6 +3735,7 @@ function _rgPasoHerrajes() {
     div.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px;padding:7px 10px;background:#f1f7ef;border:1px solid #c3dbb9;border-radius:7px';
     div.innerHTML = '<span style="font-size:.76rem;color:#2f5a23;font-weight:600">Herrajes:</span>'
       + '<span style="font-size:.74rem;color:#2f5a23">caj\u00f3n</span>' + sel('cajon', ['evobox','uniset','atira','avantech'])
+      + '<button type="button" class="btn bgh bsm" style="padding:2px 8px;font-size:.74rem" onclick="compararCajones('+g.id+')" title="Fotos y diferencias de cada cajón">\u2139\ufe0f Comparar</button>'
       + '<span style="font-size:.74rem;color:#2f5a23">gu\u00eda</span>' + sel('guia', HERR_GUIAS[s.cajon])
       + '<span style="font-size:.74rem;color:#2f5a23">color</span>' + sel('color', HERR_COLORES_GAMA[s.cajon] || HERR_COLORES)
       + '<span style="font-size:.74rem;color:#2f5a23">bisagras</span>' + sel('bisagra', ['wurth','sensys'])
@@ -4051,6 +4105,20 @@ function renderLines(gid) {
   _rlPasoBisagrasFrente(gid);
   _rlPasoPrecioManual(gid);
   _rlPasoNotasElectro(gid);
+  _rlPasoFotoExtras(gid);
+}
+// v193: en los grupos de extras, la foto de cada artículo al lado de su nombre
+function _rlPasoFotoExtras(gid) {
+  try {
+    var g = ST.groups.find(function(x){ return x.id === gid; });
+    if (!g || g.tipo !== 'extras') return;
+    var cont = document.getElementById('gl'+gid); if (!cont) return;
+    var filas = cont.querySelectorAll('tbody tr');
+    g.lines.forEach(function(l, i){
+      var c2 = filas[i] && filas[i].querySelector('td:nth-child(2)'), f = fotoExtra(l.mo, l.m);
+      if (c2 && f && !c2.querySelector('.efoto')) c2.insertAdjacentHTML('afterbegin', _fotoElectroHtml(f));
+    });
+  } catch(e){}
 }
 function _renderLinesBase(gid) {
   var g=ST.groups.find(function(g){return g.id===gid;}); if(!g) return;
@@ -4326,6 +4394,8 @@ function _rlPasoNotasElectro(gid) {
           c2.appendChild(dc);
         }
       }
+      var c2f = fila && fila.querySelector('td:nth-child(2)'), fe = ec && fotoElectro(ec, l.modelo);
+      if (c2f && fe && !c2f.querySelector('.efoto')) c2f.insertAdjacentHTML('afterbegin', _fotoElectroHtml(fe));
       if (!fila || !l.notas) return;
       var celda = fila.querySelector('td:nth-child(2)');
       if (!celda || celda.querySelector('.enotas-tag')) return;
@@ -4685,7 +4755,8 @@ function renderAddFormElectroLibre(gid) {
       +_tiposE.map(function(t){ return '<option>'+eh(t)+'</option>'; }).join('')+'</select></div>'
       +'<div style="flex:1;min-width:240px"><lbl>Electrodom\u00e9stico</lbl>'
       +'<select id="al-esel'+gid+'" onchange="coloresElectro('+gid+')"><option value="">\u2014 elegir \u2014</option>'+_opcionesElectro('')+'</select></div>'
-      +'<div id="al-ecolw'+gid+'" style="min-width:150px;display:none"><lbl>Color</lbl><select id="al-ecol'+gid+'"></select></div>'
+      +'<div id="al-ecolw'+gid+'" style="min-width:150px;display:none"><lbl>Color</lbl><select id="al-ecol'+gid+'" onchange="fotoElegirElectro('+gid+')"></select></div>'
+      +'<span id="al-efoto'+gid+'"></span>'
       +'<div style="width:60px"><lbl>Ud.</lbl><input type="number" id="al-eund'+gid+'" value="1" min="1"></div>'
       +'<button class="btn bp" onclick="addLine('+gid+')">A\u00f1adir</button>'
       +'<button class="btn bgh bsm" onclick="openElectroEditor()" title="Editar lista">\u2699 Editar lista</button>'
@@ -4987,7 +5058,36 @@ function descExtra(nombre, cat) {
 }
 // Fotos de los extras (img/extras/, sacadas de los catálogos de los proveedores). Solo donde la foto es de verdad ese producto.
 // [nombre, archivo, categoría opcional]: gana la primera que encaja, como en DESC_EXTRAS.
+// v193: foto del producto exacto por su código (bysanchez, Mengual, Teka, Briforma): img/extras/c/<código>.webp. Gana a las reglas.
+var FOTO_COD = {};
+'0101936 0126693 0126715 0127942 0133973 0134006 0134813 0136036 0136040 0136305 0136342 0136364 0138965 0140546 0140557 0140568 10103001 10107007 10107017 10107028 10125005 10125122 115000082 115110017 115230020 115230024 116020019 116030000 116030064 116030070 32658314 32745014 32747014 32761314 35322300 35458007 38050314 38061014 38063014 3811811 3811822 38177214 38709014 38710014 38721014 38726014 38733014 38735014 38750014 38794314 40197920 48305014 49078007A 49080007A 49082007 52064014 5302412 5391212 53915620N 6037410 6037443 6037465 6037476 6037491 6037561 6037594 8191362 8300011 8300022 8300033 8314706 8316014 8316025 8317440 8318313 8700385 8700407 8700418 8700429 AEBPW1S1UCH51 AEBPW2SCAM20 AEBPW3S100U53 AEBPW3S60U20 AEGMBAS3S2U10 AEPBSUC2GS20N GCE006CR GOLAPL JGOLAPL LDCOB24V20_PAGLAXMNKAL M22106 M22109A M22136 M85043 M85043B OKIO80FLAT PADUAI PADUAN PBAS6001X15L2X7L45 PBAS8002X15L2X7L45 PBAS9004X15L SGOLANE SGOLAPL SP01CR SP02CR T5CA02060 VGOLAPM VJGOLAPM'.split(' ').forEach(function(c){ FOTO_COD[c] = 1; });
+function _codFoto(c) { return String(c || '').replace(/[^A-Za-z0-9-]/g, '_'); }
+// El código del extra: el que trae, o el del catálogo de extras por su categoría y nombre (o solo por el nombre)
+function _codExtra(nombre, cat) {
+  var I = ST.exgInfo || {}, i = cat && (I[cat] || {})[nombre];
+  if (i && i.cod) return i.cod;
+  for (var k in I) if (I[k] && I[k][nombre] && I[k][nombre].cod) return I[k][nombre].cod;
+  var m = (ST.exm || []).find(function(x){ return x.n === nombre && x.cod; });
+  return m ? m.cod : '';
+}
 var FOTO_EXTRAS = [
+  [/TUBO\W+REDOND/, 'tubo-redondo', /EXTRACCI/],
+  [/TUBO/, 'tubo-rect', /EXTRACCI/],
+  [/CODO\W+MIXTO/, 'codo-mixto', /EXTRACCI/],
+  [/CODO\W+RECT.*HORIZONTAL-VERTICAL/, '', /EXTRACCI/],
+  [/CODO\W+RECT.*HORIZONTAL/, 'codo-rect-h', /EXTRACCI/],
+  [/CODO\W+RECT.*VERTICAL/, 'codo-rect-v', /EXTRACCI/],
+  [/CODO\W+REDOND/, 'codo-redondo', /EXTRACCI/],
+  [/EMPALME\W+MIXTO/, 'empalme-mixto', /EXTRACCI/],
+  [/EMPALME\W+RECT/, 'empalme-rect', /EXTRACCI/],
+  [/EMPALME\W+REDOND/, 'empalme-redondo', /EXTRACCI/],
+  [/VENTANILLA.*REDOND/, 'ventanilla-redonda', /EXTRACCI/],
+  [/VENTANILLA.*RECT/, 'ventanilla-rect', /EXTRACCI/],
+  [/REDUCCI/, 'reduccion', /EXTRACCI/],
+  [/MEDIA LUNA/, 'copete-media-luna', /COPETE/],
+  [/^RECTANGULAR/, 'copete-rect', /COPETE/],
+  [/ALTO 1[05]\b|PET ALTO/, 'zocalo', /Z[OÓ]CALO/],
+  [/PELICANO/, 'soporte-pelicano', /SOPORTE/],
   [/DE PARED|ABATIBLE/, '', /GRIFO/],
   [/[OÓ]SMOSIS/, 'grifo-osmosis', /GRIFO/],
   [/EXTRA[IÍ]BLE/, 'grifo-extraible', /GRIFO/],
@@ -5034,9 +5134,11 @@ var FOTO_EXTRAS = [
   [/SOPORTE OCULTO|TRIADE|SOPORTE BALDA/, 'soporte-oculto'],
   [/PIE DE BARRA|PATA AITANA/, 'pata-barra']
 ];
-function fotoExtra(nombre, cat) {
+function fotoExtra(nombre, cat, cod) {
   var n = String(nombre || '').toUpperCase().trim(), c = String(cat || '').toUpperCase().trim();
   if (!n) return '';
+  var k = _codFoto(cod || _codExtra(nombre, cat));
+  if (k && FOTO_COD[k]) return 'img/extras/c/' + k + '.webp';
   for (var i = 0; i < FOTO_EXTRAS.length; i++) {
     var r = FOTO_EXTRAS[i];
     if (r[2] && !r[2].test(c)) continue;
@@ -5044,8 +5146,8 @@ function fotoExtra(nombre, cat) {
   }
   return '';
 }
-function _fotoExtraHtml(nombre, cat) {
-  var f = fotoExtra(nombre, cat);
+function _fotoExtraHtml(nombre, cat, cod) {
+  var f = fotoExtra(nombre, cat, cod);
   return f ? '<img class="exfoto" src="' + f + '" alt="Foto" loading="lazy" title="Ver la foto en grande" onclick="verFotoExtra(this.src,event)" onerror="this.remove()">' : '';
 }
 // Foto en grande encima de todo; se cierra tocando en cualquier sitio
@@ -5060,8 +5162,8 @@ function verFotoExtra(src, ev) {
   }
   v.querySelector('img').src = src; v.style.display = 'flex';
 }
-function _descExtraHtml(nombre, cat) {
-  var d = descExtra(nombre, cat), f = _fotoExtraHtml(nombre, cat);
+function _descExtraHtml(nombre, cat, cod) {
+  var d = descExtra(nombre, cat), f = _fotoExtraHtml(nombre, cat, cod);
   return (d || f) ? '<div class="exdesc">' + f + eh(d) + '</div>' : '';
 }
 // Debajo de los desplegables del grupo Extras: qué es lo elegido (el artículo o, si no, la categoría)
@@ -5313,6 +5415,15 @@ function showPDF() {
     if (pf.innerHTML.indexOf(viejo) >= 0) pf.innerHTML = pf.innerHTML.split(viejo).join('N\u00ba ' + numFormatted());
   }
 }
+// v193: foto pequeña en el PDF (electrodomésticos y extras). Cuadrada: html2canvas no respeta object-fit.
+function _pdfFoto(src) {
+  return src ? '<img src="'+src+'" alt="" style="float:left;width:34px;height:34px;margin:-3px 8px -3px 0;border:1px solid #e6e1d6;border-radius:4px;background:#fff">' : '';
+}
+function _pdfFotoLinea(l, g) {
+  if (g.tipo === 'electro') { var e = _findElectro(l); return _pdfFoto(e && fotoElectro(e, l.modelo)); }
+  if (g.tipo === 'extras') return _pdfFoto(fotoExtra(l.mo, l.m));
+  return '';
+}
 function _pdfGenerar() {
   if(!totalL()){toast('A\u00f1ade al menos un elemento');return;}
   var detalle = document.getElementById('PDF-DETALLE').checked;
@@ -5362,7 +5473,8 @@ function _pdfGenerar() {
       var extRows='';
       (l.extras||[]).forEach(function(ex){
         var exAdj = extraPVP(ex, g);
-        extRows+='<tr><td></td><td style="padding:3px 8px;color:#888;font-size:.75rem" colspan="'+(_det2?4:3)+'">\u2514 '+eh(ex.n)+'</td>'
+        var _fex = fotoExtra(ex.n, '', ex.cod);
+        extRows+='<tr><td></td><td style="padding:3px 8px;color:#888;font-size:.75rem" colspan="'+(_det2?4:3)+'">\u2514 '+(_fex ? _pdfFoto(_fex).replace(/34px/g,'26px') : '')+eh(ex.n)+'</td>'
           +(_det2?'<td class="tr" style="padding:3px 8px;color:#888;font-size:.75rem">+'+(fx(exAdj)*_mul).toFixed(2)+' \u20ac</td><td></td>':'')
           +'</tr>';
       });
@@ -5376,7 +5488,7 @@ function _pdfGenerar() {
         +'<td style="padding:6px 8px">'+(i+1)+'</td>'
         +(g.tipo==='armario'   // armarios.js: descripci\u00f3n completa del tramo en vez de tipo/modelo/medida
           ?'<td style="padding:6px 8px" colspan="3">'+eh(window.ARM?ARM.descripcion(l.arm, ARM.tabla()):'Armario')+'</td>'
-          :'<td style="padding:6px 8px">'+eh(l.m)+'</td>'
+          :'<td style="padding:6px 8px">'+_pdfFotoLinea(l, g)+eh(l.m)+'</td>'
         +'<td style="padding:6px 8px">'+(g.tipo==='electro'?eh([l.marca,l.modelo].filter(Boolean).join(' ')):eh(l.mo))+'</td>'
         +'<td style="padding:6px 8px;text-align:center">'+(g.tipo==='electro'?'\u2014':(l.med==='\u2014'?'\u2014':l.med+' cm'))+'</td>')
         +'<td style="padding:6px 8px;text-align:center">'+l.und+'</td>'
@@ -9084,6 +9196,13 @@ function coloresElectro(gid) {
   var fc = (document.getElementById('al-ecolf'+gid)||{}).value || '';   // v190: con un color filtrado, queda marcada esa variante
   c.innerHTML = vs.map(function(v){ var pvp = Math.round((pvpElectro(v[2], e)+instElectro(e))*100)/100; return '<option value="'+eh(v[1])+'">'+eh(v[0])+' \u2014 '+(_clienteMode ? (pvp*(1+getIVA()/100)).toFixed(2)+'\u20ac con IVA' : pvp.toFixed(2)+'\u20ac')+'</option>'; }).join('');
   if (fc && e) { var k = vs.findIndex(function(v){ return _coloresDeElectro(e, v[0]).indexOf(fc) >= 0; }); if (k >= 0) c.selectedIndex = k; }
+  fotoElegirElectro(gid);
+}
+// v193: la foto del aparato elegido (y de su color) al lado de los desplegables
+function fotoElegirElectro(gid) {
+  var box = document.getElementById('al-efoto'+gid), sel = document.getElementById('al-esel'+gid); if (!box || !sel) return;
+  var e = ST.electro[parseInt(sel.value)], col = document.getElementById('al-ecol'+gid);
+  box.innerHTML = e ? _fotoElectroHtml(fotoElectro(e, col && col.value), 'efoto-elegir') : '';
 }
 function filtrarElectro(gid) {
   var t = document.getElementById('al-etipo'+gid), s = document.getElementById('al-esel'+gid);
