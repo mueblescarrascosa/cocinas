@@ -134,6 +134,19 @@ select:disabled{background:var(--bg);color:var(--muted);cursor:not-allowed}
 .efoto-elegir{float:none;vertical-align:bottom}
 .efoto-elegir{width:64px;height:64px}
 .cajcmp{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.exsec{border:1px solid #e4e4f0;border-radius:8px;margin:0 0 8px;background:#fff}
+.exsec>summary{cursor:pointer;padding:10px 12px;font-weight:600;font-size:.9rem;color:#1a1a2e}
+.exsec[open]>summary{border-bottom:1px solid #e4e4f0}
+.exfila{display:flex;gap:10px;align-items:center;padding:8px 12px;border-top:1px solid #f0f0f6;font-size:.83rem}
+.exsec .exfila:first-of-type{border-top:0}
+.exfila .exn{flex:1;min-width:0;overflow-wrap:anywhere}
+.exfila .exp{text-align:right;font-weight:600;max-width:42%}
+.exfila .exi{flex:none;width:58px;text-align:center}
+.exhijo{padding-left:30px;background:#fafaff}
+.exoff{opacity:.5}
+.exnota,.exmot{font-size:.74rem;color:#7a7a90;font-weight:400}
+.exmot{color:#a0522d}
+#EXMOD-NO .exfila{border:1px dashed #ddd;border-radius:6px;margin-bottom:4px;opacity:.85}
 .cajcmp>div{border:1px solid var(--line);border-radius:8px;padding:8px;background:#fff}
 .cajcmp>div.on{border-color:#2f5a23;box-shadow:0 0 0 2px #c3dbb9}
 .cajcmp img{width:100%;height:130px;object-fit:contain;background:#fafafa;border-radius:6px}
@@ -401,7 +414,7 @@ body.bloq #ESTADO-AVISO { display:block; }
 </head>
 <body>
 <nav>
-  <div class="logo">&#x1FAB5; <span class="logo-name" id="NOMBRE-EMP">Presupuestos </span><span style="font-size:.79rem;opacity:.45;font-family:'DM Sans',sans-serif;font-weight:400;letter-spacing:.03em" id="APPVER">v193</span></div>
+  <div class="logo">&#x1FAB5; <span class="logo-name" id="NOMBRE-EMP">Presupuestos </span><span style="font-size:.79rem;opacity:.45;font-family:'DM Sans',sans-serif;font-weight:400;letter-spacing:.03em" id="APPVER">v194</span></div>
   <button onclick="go('b')" class="on" id="nb">Presupuesto</button>
   <button onclick="go('c')" id="nc" class="hide-cliente">Cat&#225;logo</button>
   <button onclick="go('s')" id="ns" class="hide-cliente">Configuraci&#243;n</button>
@@ -432,7 +445,8 @@ body.bloq #ESTADO-AVISO { display:block; }
     <div id="EXMOD-NAME" style="font-size:.86rem;font-weight:600;color:var(--a);margin-bottom:6px"></div>
     <p class="mut" style="margin:0 0 12px">No es obligatorio: marca lo que quieras a&#241;adir a este mueble, o pulsa &#171;Sin extras&#187;. Luego puedes a&#241;adirlos desde el mueble.</p>
     <div id="EXMOD-LIST"></div>
-    <div id="EXMOD-BOT" style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;position:sticky;bottom:-26px;background:#fff;padding:12px 0 14px;border-top:1px solid #e4e4f0">
+    <div id="EXMOD-BOT" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:16px;position:sticky;bottom:-26px;background:#fff;padding:12px 0 14px;border-top:1px solid #e4e4f0">
+      <span id="EXMOD-TOT" style="margin-right:auto;align-self:center;font-weight:600;font-size:.86rem;color:#1a1a2e"></span>
       <button class="btn bgh" onclick="skipExtras()">Sin extras</button>
       <button class="btn bp" onclick="confirmExtras()">A&#241;adir con extras</button>
     </div>
@@ -2058,8 +2072,10 @@ function _applicableExtrasBase(mueble, modelo, medida) {
   var nombre = mueble+' '+modelo+' '+medida;
   var isAbatible = /ABATIB/i.test(mueble) || /ABATIB/i.test(modelo) || /ABATIB/i.test(mueble+' '+modelo);
   var hasFS = isAbatible && hasFreespace(nombre);
-
-  return (ST.exm || EXTRAS_MUEBLE).filter(function(ex){
+  return (ST.exm || EXTRAS_MUEBLE).filter(function(ex){ return _extraEncaja(ex, mueble, modelo, medida, hasFS); });
+}
+// v194: ¿este extra encaja en este mueble? (la misma regla de siempre, aparte para poder decir por qué no)
+function _extraEncaja(ex, mueble, modelo, medida, hasFS) {
     if (ex.m === 'ABATIBLE') return hasFS;
     // reglas cond (tienen prioridad sobre m/mo/med)
     // la medida manda siempre: un cubertero de 60 solo en muebles de 60
@@ -2080,7 +2096,6 @@ function _applicableExtrasBase(mueble, modelo, medida) {
     if (ex.mo !== null && ex.mo !== modelo) return false;
     if (ex.med !== null && ex.med !== medida) return false;
     return true;
-  });
 }
 
 // ── Extras con código y compra (fase 2c · plantilla v15) ──
@@ -2117,6 +2132,104 @@ function extrasOfrecidos(m, mo, med, g) {
   return applicableExtras(m, mo, med).filter(function(ex){
     return !(hayHerr() && (ex.tipo === 'duplicado' || ex.tipo === 'absorbido'));
   }).map(function(ex){ return ex.tipo === 'gama_cajon' ? cajonInteriorGama(ex, nombre, g) : ex; });
+}
+// ── v194: ventana de extras por secciones ──
+var SECCIONES_EXTRA = [['cajon','El cajón'], ['organizar','Organizar cajones'], ['basura','Basura'], ['puerta','Bajo fregadero y puertas'],
+  ['frontal','Extraíbles frontales'], ['rincon','Rincones'], ['alto','Altos'], ['columna','Columnas'], ['abatible','Abatibles'],
+  ['campana','Campana y microondas'], ['mas','Más']];
+function seccionExtra(ex) {
+  var n = String(ex.n || '').toUpperCase(), mo = String(ex.mo || '').toUpperCase();
+  if (ex.herr) return (/^EFC/.test(String(ex.cod || '')) || /ESTERILLA/.test(n)) ? 'organizar' : 'cajon';
+  if (/CAJ[OÓ]N.*INTERIOR|CAJ[OÓ]N CON LED|LED Y 2 CAJ/.test(n)) return 'cajon';
+  if (ex.catm === 'cubos' || /\bCUBO|METROPOLIS|AXISPACE/.test(n)) return 'basura';
+  if (/CUBERTERO|SOPORTE (ESPECIAS|ROLLOS|PLATOS)|GAVETA DORA|PORTACUCHILLOS|PORTARROLLOS|ESPECIERO HAYA|BANDEJA CAJ[OÓ]N|FONDO MADERA PERFORADO|ESTERILLA/.test(n)) return 'organizar';
+  if (ex.m === 'ABATIBLE' || /^FREE(FOLD|SLIDE|SWING|SPACE)/.test(n)) return 'abatible';
+  if (ex.cond === 'microondas' || /CAMPANA/.test(mo) || /CAMPANA|PROTECTOR COSTADO|MARCO MICROONDAS/.test(n)) return 'campana';
+  if (ex.cond === 'frontal' || /^(PANERO|ESPECIERO)$/.test(mo) || /DESPENSERO EXT/.test(n)) return 'frontal';
+  if (/RINC/.test(mo) || /HIDDEN CORNER|RINCOMATIC|BANDEJA (GIRATORIA|SEMICIRCULAR|DESLIZANTE)/.test(n)) return 'rincon';
+  if (ex.cond === 'columna' || /^COLUMNA/.test(n)) return 'columna';
+  if (ex.cond === 'alto' || /ESCURREPLATOS|ESCURREAGUAS|PLATERO|SOPORTE COPAS/.test(n)) return 'alto';
+  if (ex.cond === 'puerta' || /FREGADERO|BUTANO|BOMBONA|SOPORTE PA[ÑN]OS|LIMPIEZA/.test(n)) return 'puerta';
+  return 'mas';
+}
+// ¿es del ancho justo del mueble? (su medida o «M60» / « 60» en el nombre)
+function _exAnchoJusto(ex, med) {
+  return String(ex.med || '') === String(med) || new RegExp('(\\bM|\\s)' + med + '\\b').test(String(ex.n || ''));
+}
+function _motivoAncho(ex) {
+  if (ex.med) return 'es para muebles de ' + ex.med + ' cm';
+  if (ex.min != null && ex.max != null) return 'es para muebles de ' + ex.min + ' a ' + ex.max + ' cm';
+  if (ex.min != null) return 'es para muebles de ' + ex.min + ' cm o más';
+  return 'es para muebles de hasta ' + ex.max + ' cm';
+}
+// Secciones de extras de un mueble: {exs: lista plana (la de _pendL), secciones: [{k, titulo, items: [{i, padre}]}], noEncaja: [{i, motivo}]}
+function extrasPorSecciones(m, mo, med, g) {
+  var nombre = m + ' ' + mo + ' ' + med, hayH = hayHerr(), sel = hayH ? herrSel(g) : {};
+  var gama = HERR_NOMBRES[sel.cajon] || sel.cajon, conCajones = /GAVETERO|CACEROLERO|GAVETA/i.test(mo), conCac = /CACEROLERO/i.test(mo);
+  var exs = [], no = [];
+  function noVa(ex, motivo) { no.push({ex: ex, motivo: motivo}); }
+  extrasOfrecidos(m, mo, med, g).forEach(function(ex){
+    // el cajón interior genérico (datos sin marcar) también va por la gama del grupo
+    if (hayH && !ex.tipo && !ex.herr && /^CAJ[OÓ]N INTERIOR$/i.test(ex.n || '')) ex = cajonInteriorGama(ex, nombre, g);
+    if (hayH && /^CAJ[OÓ]N INTERIOR$/i.test(ex.n || '') && !ex.herr) return noVa(ex, 'no hay cajón interior para ' + gama);
+    // el cubo de cajón va en un cacerolero (los gaveteros son bajos)
+    if (seccionExtra(ex) === 'basura' && /PARA CAJ[OÓ]N/i.test(ex.n || '') && !conCac) return noVa(ex, 'va en un cacerolero');
+    exs.push(ex);
+  });
+  extrasCajon(nombre, g).forEach(function(x){ exs.push({n: x.n, p: x.coste, herr: true, cod: x.cod, cod2: x.cod2, cant: x.cant}); });
+  // repetidos por ancho (fenólico 45 y 90…): si hay del ancho justo, solo ese
+  var base = function(ex){ return String(ex.n || '').toUpperCase().replace(/\s*-?\s*\bM?\d{2,4}\b.*$/, '').trim(); };
+  var porBase = {};
+  exs.forEach(function(ex){ (porBase[base(ex)] = porBase[base(ex)] || []).push(ex); });
+  exs = exs.filter(function(ex){
+    var gr = porBase[base(ex)];
+    return gr.length < 2 || _exAnchoJusto(ex, med) || !gr.some(function(o){ return _exAnchoJusto(o, med); });
+  });
+  // sin cajones pero con cajón interior: los cuberteros y organizadores van dentro de él (subextras)
+  var iInt = -1;
+  exs.forEach(function(ex, i){ if (iInt < 0 && seccionExtra(ex) === 'cajon' && /INTERIOR/i.test(ex.n || '')) iInt = i; });
+  if (!conCajones && iInt >= 0) {
+    (ST.exm || EXTRAS_MUEBLE).forEach(function(ex){
+      if (seccionExtra(ex) !== 'organizar' || (hayH && (ex.tipo === 'duplicado' || ex.tipo === 'absorbido'))) return;
+      if (_extraEncaja(ex, 'BAJO', 'GAVETERO', med, false) && !exs.some(function(o){ return o.n === ex.n && o.med === ex.med; })) exs.push(ex);
+    });
+  }
+  // lo que no encaja solo por el ancho, para «Ver también»
+  var isAb = /ABATIB/i.test(m + ' ' + mo), hasFS = isAb && hasFreespace(nombre);
+  (ST.exm || EXTRAS_MUEBLE).forEach(function(ex){
+    if (hayH && (ex.tipo === 'duplicado' || ex.tipo === 'absorbido')) return;
+    if (ex.med == null && ex.min == null && ex.max == null) return;
+    if (_extraEncaja(ex, m, mo, med, hasFS)) return;
+    if (!_extraEncaja(Object.assign({}, ex, {med: null, min: null, max: null}), m, mo, med, hasFS)) return;
+    if (exs.some(function(o){ return o.n === ex.n && o.med === ex.med; })) return;
+    noVa(ex, _motivoAncho(ex));
+  });
+  var ord = SECCIONES_EXTRA.map(function(s){ return s[0]; });
+  // dentro de cada sección: primero el del ancho justo, luego por precio
+  var precio = function(ex){ return extraEffectivePrice(ex, nombre, g) || 0; };
+  var secciones = SECCIONES_EXTRA.map(function(s){
+    var items = exs.map(function(ex, i){ return {i: i, padre: null}; }).filter(function(it){ return seccionExtra(exs[it.i]) === s[0]; });
+    items.sort(function(a, b){
+      var ja = _exAnchoJusto(exs[a.i], med) ? 0 : 1, jb = _exAnchoJusto(exs[b.i], med) ? 0 : 1;
+      return ja - jb || precio(exs[a.i]) - precio(exs[b.i]) || a.i - b.i;
+    });
+    return {k: s[0], titulo: s[1], items: items};
+  }).filter(function(s){ return s.items.length; });
+  // subextras: organizadores del cajón interior (si el mueble no tiene cajones) y bandeja escurreaguas del escurreplatos
+  secciones.forEach(function(s){ s.items.forEach(function(it){
+    var ex = exs[it.i];
+    if (s.k === 'organizar' && !conCajones && iInt >= 0) it.padre = iInt;
+    if (/ESCURREAGUAS/i.test(ex.n || '')) {
+      var p = -1;
+      exs.forEach(function(o, j){ if (/ESCURREPLATOS/i.test(o.n || '') && (p < 0 || (o.med === ex.med && exs[p].med !== ex.med))) p = j; });
+      if (p >= 0) it.padre = p;
+    }
+  }); });
+  no.sort(function(a, b){
+    return ord.indexOf(seccionExtra(a.ex)) - ord.indexOf(seccionExtra(b.ex)) || String(a.ex.n).localeCompare(String(b.ex.n)) || (parseFloat(a.ex.med) || 0) - (parseFloat(b.ex.med) || 0);
+  });
+  var noEncaja = no.map(function(x){ exs.push(x.ex); return {i: exs.length - 1, motivo: x.motivo}; });
+  return {exs: exs, secciones: secciones, noEncaja: noEncaja};
 }
 function extraEffectivePrice(ex, nombre, g) {
   if (ex.compra != null) {   // v15: compra × (1 + margen de su categoría), descontando el herraje incluido
@@ -3278,66 +3391,94 @@ function _addLineMueble(gid) {
   var und = parseInt(document.getElementById('au'+gid).value)||1;
   if (!m||!mo||!med){toast('Selecciona tipo, modelo y medida');return;}
 
-  var exs = extrasOfrecidos(m, mo, med, g).concat(extrasCajon(m+' '+mo+' '+med, g).map(function(x){
-    return {n:x.n, p:x.coste, herr:true, cod:x.cod, cod2:x.cod2, cant:x.cant};
-  }));
-  if (!exs.length) {
-    g.lines.push({id:nid(), m:m, mo:mo, med:med, und:und, extras:[]});
-    _resetAddForm(gid); renderLines(gid); upBan(); toast('A\u00f1adido \u2713'); return;
-  }
-
-  _pendL = {gid:gid, m:m, mo:mo, med:med, und:und, nombre:m+' '+mo+' '+med, exs:exs};
+  if (abrirExtrasMueble(gid, m, mo, med, und)) return;
+  g.lines.push({id:nid(), m:m, mo:mo, med:med, und:und, extras:[]});
+  _resetAddForm(gid); renderLines(gid); upBan(); toast('A\u00f1adido \u2713');
+}
+// v194: abre la ventana de extras por secciones (al añadir el mueble, o con lid en una línea ya hecha); false si no hay ninguno
+function abrirExtrasMueble(gid, m, mo, med, und, lid) {
+  var g = ST.groups.find(function(x){ return x.id === gid; }); if (!g) return false;
+  var r = extrasPorSecciones(m, mo, med, g);
+  if (!r.exs.length) return false;
+  _pendL = {gid:gid, lid:lid, m:m, mo:mo, med:med, und:und, nombre:m+' '+mo+' '+med, exs:r.exs, secc:r};
   _mostrarVentanaExtras(g);
+  return true;
 }
 // Ventana de extras de un mueble (al añadirlo o, con _pendL.lid, en una línea ya hecha)
 function _mostrarVentanaExtras(g) {
   var m = _pendL.m, mo = _pendL.mo, med = _pendL.med, exs = _pendL.exs;
+  var r = _pendL.secc || {secciones: [{k: 'mas', titulo: 'Extras', items: exs.map(function(x, i){ return {i: i, padre: null}; })}], noEncaja: []};
   var ci = CALS.indexOf(g.cal);
   var bd = calcBreakdown(m+' '+mo+' '+med, ci, g) || {casco:0,frentes:0};
   var ffCascoFrente = pvpM(Math.round((bd.casco+bd.frentes)*100)/100);
-
-  var html = '<table style="width:100%;border-collapse:collapse;font-size:.83rem">'
-    +'<thead><tr>'
-    +'<th style="padding:6px 8px;background:#1a1a2e;color:#fff;text-align:left;font-size:.77rem">Extra</th>'
-    +'<th style="padding:6px 8px;background:#1a1a2e;color:#fff;text-align:right;font-size:.77rem;width:130px">Suma al precio</th>'
-    +'<th style="padding:6px 8px;background:#1a1a2e;color:#fff;text-align:center;font-size:.77rem;width:70px">Añadir</th>'
-    +'</tr></thead><tbody>';
-  exs.forEach(function(ex, i){
-    var eff = extraEffectivePrice(ex, _pendL.nombre, ST.groups.find(function(x){return x.id===_pendL.gid;}));
-    var label = ex.n + (ex.med ? ' ('+ex.med+'cm)' : '');
-    var priceLabel;
+  function fila(i, padre, motivo) {
+    var ex = exs[i], eff = extraEffectivePrice(ex, _pendL.nombre, g);
+    var label = ex.n + (ex.med ? ' ('+ex.med+'cm)' : ''), priceLabel;
     if (ex.freefold) {
-      priceLabel = '+'+eff.toFixed(2)+' \u20ac <span style="font-size:.76rem;color:#888">(herraje+dificultad)</span>'
-        +'<div style="font-size:.76rem;color:#7B3FA0">+ '+(ffCascoFrente).toFixed(2)+' \u20ac casco+frente\u00d72</div>';
+      priceLabel = '+'+eff.toFixed(2)+' € <span style="font-size:.76rem;color:#888">(herraje+dificultad)</span>'
+        +'<div style="font-size:.76rem;color:#7B3FA0">+ '+(ffCascoFrente).toFixed(2)+' € casco+frente×2</div>';
     } else if (ex.rep || ex.m === 'ABATIBLE') {
-      priceLabel = '+'+eff.toFixed(2)+' \u20ac <span style="font-size:.76rem;color:#888">(diferencia)</span>';
-    } else {
-      priceLabel = '+'+eff.toFixed(2)+' \u20ac';
-    }
-    html += '<tr style="border-bottom:1px solid #e4e4f0">'
-      +'<td style="padding:7px 8px">'+eh(label)+_descExtraHtml(ex.n, '', ex.cod)+'</td>'
-      +'<td style="padding:7px 8px;text-align:right;font-weight:600">'+priceLabel+_siglaHtml(ex.prov)+'</td>'
-      +'<td style="padding:7px 8px;text-align:center">'+(_extraVariasUd(ex)
-        ? '<input type="number" data-i="'+i+'" value="0" min="0" max="9" style="width:54px;text-align:center;padding:5px 4px;font-size:.9rem">'
-        : '<input type="checkbox" data-i="'+i+'" style="width:20px;height:20px;cursor:pointer">')+'</td>'
-      +'</tr>';
+      priceLabel = '+'+eff.toFixed(2)+' € <span style="font-size:.76rem;color:#888">(diferencia)</span>';
+    } else priceLabel = '+'+eff.toFixed(2)+' €';
+    var hijo = padre != null, dis = hijo ? ' disabled' : '';
+    return '<div class="exfila'+(hijo ? ' exhijo exoff' : '')+'"'+(hijo ? ' data-padre="'+padre+'"' : '')+' data-p="'+eff+'">'
+      +'<div class="exn">'+eh(label)
+      +(hijo ? '<div class="exnota">↳ se puede marcar al elegir «'+eh(exs[padre].n)+'»</div>' : '')
+      +(motivo ? '<div class="exmot">'+eh(motivo)+'</div>' : '')
+      +_descExtraHtml(ex.n, '', ex.cod)+'</div>'
+      +'<div class="exp">'+priceLabel+_siglaHtml(ex.prov)+'</div>'
+      +'<div class="exi">'+(_extraVariasUd(ex)
+        ? '<input type="number" data-i="'+i+'" value="0" min="0" max="9"'+dis+' aria-label="Cuántos" style="width:54px;text-align:center;padding:5px 4px;font-size:.9rem">'
+        : '<input type="checkbox" data-i="'+i+'"'+dis+' aria-label="Añadir" style="width:22px;height:22px;cursor:pointer">')+'</div>'
+      +'</div>';
+  }
+  var nItems = r.secciones.reduce(function(t, s){ return t + s.items.length; }, 0);
+  var html = '<div style="font-size:.78rem;color:#666;text-align:right;margin:0 4px 6px">Suma al precio \u2192 lo que a\u00f1ade cada extra</div>';
+  r.secciones.forEach(function(s, k){
+    var abierta = k === 0 || s.k === 'cajon' || nItems <= 6;
+    html += '<details class="exsec" data-k="'+s.k+'"'+(abierta ? ' open' : '')+'><summary>'+eh(s.titulo)
+      +' <span style="font-weight:400;color:#888">('+s.items.length+')</span></summary>'
+      +s.items.map(function(it){ return fila(it.i, it.padre); }).join('')+'</details>';
   });
-  html += '</tbody></table>';
+  if (!r.secciones.length) html += '<p class="mut" style="margin:0 0 10px">Para este mueble no hay extras de su medida.</p>';
+  if (r.noEncaja.length) {
+    var txt = 'Ver también lo que no encaja (' + r.noEncaja.length + ')';
+    html += '<button type="button" id="EXMOD-VERNO" class="btn bgh" style="width:100%;margin:4px 0 8px" data-txt="'+eh(txt)+'"'
+      +' onclick="var d=document.getElementById(\'EXMOD-NO\'),o=d.style.display===\'none\';d.style.display=o?\'block\':\'none\';this.textContent=o?\'Ocultar lo que no encaja\':this.dataset.txt">'+eh(txt)+'</button>'
+      +'<div id="EXMOD-NO" style="display:none">'+r.noEncaja.map(function(x){ return fila(x.i, null, x.motivo); }).join('')+'</div>';
+  }
+  var L = document.getElementById('EXMOD-LIST');
   document.getElementById('EXMOD-NAME').textContent = _pendL.nombre;
-  document.getElementById('EXMOD-LIST').innerHTML = html;
+  L.innerHTML = html;
+  L.onchange = L.oninput = _exCambio;
+  _exCambio();
   document.getElementById('EXMOD').style.display = 'flex';
+}
+// Al marcar: activa o desactiva los subextras y pone el total
+function _exCambio() {
+  var L = document.getElementById('EXMOD-LIST'); if (!L) return;
+  var val = function(inp){ return inp.type === 'checkbox' ? (inp.checked ? 1 : 0) : Math.min(parseInt(inp.value) || 0, 9); };
+  L.querySelectorAll('[data-padre]').forEach(function(row){
+    var p = L.querySelector('input[data-i="'+row.getAttribute('data-padre')+'"]'), on = !!p && val(p) > 0;
+    row.querySelectorAll('input[data-i]').forEach(function(inp){
+      inp.disabled = !on;
+      if (!on) { if (inp.type === 'checkbox') inp.checked = false; else inp.value = 0; }
+    });
+    row.classList.toggle('exoff', !on);
+  });
+  var t = 0;
+  L.querySelectorAll('.exfila').forEach(function(row){
+    var inp = row.querySelector('input[data-i]');
+    if (inp && !inp.disabled) t += val(inp) * (parseFloat(row.getAttribute('data-p')) || 0);
+  });
+  var el = document.getElementById('EXMOD-TOT');
+  if (el) el.textContent = 'Extras: +' + t.toFixed(2).replace('.', ',') + ' €';
 }
 // Añadir extras a una línea que ya está en el presupuesto
 function editExtrasLinea(gid, lid) {
   var g = ST.groups.find(function(x){return x.id===gid;}); if (!g) return;
   var l = g.lines.find(function(x){return x.id===lid;}); if (!l) return;
-  var nombre = l.m+' '+l.mo+' '+l.med;
-  var exs = extrasOfrecidos(l.m, l.mo, l.med, g).concat(extrasCajon(nombre, g).map(function(x){
-    return {n:x.n, p:x.coste, herr:true, cod:x.cod, cod2:x.cod2, cant:x.cant};
-  }));
-  if (!exs.length) { toast('Este mueble no tiene extras'); return; }
-  _pendL = {gid:gid, lid:lid, m:l.m, mo:l.mo, med:l.med, und:l.und, nombre:nombre, exs:exs};
-  _mostrarVentanaExtras(g);
+  if (!abrirExtrasMueble(gid, l.m, l.mo, l.med, l.und, lid)) toast('Este mueble no tiene extras');
 }
 // Costados, regletas, extras y frentes (selector tipo → modelo → medida)
 function _addLineBase(gid) {
@@ -5096,7 +5237,7 @@ var FOTO_EXTRAS = [
   [/BAJO ENCIMERA/, 'fregadero-bajo-encimera'],
   [/ESCURRIDOR/, 'fregadero-escurridor'],
   [/2 SENOS/, 'fregadero-2-senos'],
-  [/1 SENO/, 'fregadero-bajo-encimera'],
+  [/1 SENO/, 'fregadero-1-seno'],
   [/GOLA/, 'gola'],
   [/INTEGRADO/, '', /TIRADOR/],
   [/PREMIUM|ECON[OÓ]MICO|1 METRO|\bFORMA\b|VECTOR/, 'tirador', /TIRADOR/],
@@ -5116,7 +5257,11 @@ var FOTO_EXTRAS = [
   [/SOPORTE COPAS/, 'soporte-copas'],
   [/SOPORTE PA[ÑN]OS/, 'soporte-panos'],
   [/SOPORTE ESPECIAS|ESPECIERO|PORTACUCHILLOS|SOPORTE ROLLOS|PORTARROLLOS|GAVETA DORA|BANDEJA CAJ[OÓ]N MULTIUSO/, 'organizador-cajon'],
+  [/CUBERTERO PVC/, 'cubertero-pvc'],
+  [/CUBERTERO FEN[OÓ]LICO/, 'cubertero-fenolico'],
+  [/CUBERTERO (EXTENSIBLE|BAMB[UÚ])/, 'cubertero-extensible'],
   [/CUBERTERO/, 'cubertero'],
+  [/FONDO MADERA PERFORADO|FONDO PERFORADO/, 'fondo-perforado'],
   [/LED Y 2 CAJ|CAJ[OÓ]N CON LED/, 'cajon-led'],
   [/CAJ[OÓ]N ANTRACITA|^ANTRACITA$/, 'cajon-antracita'],
   [/HIDDEN CORNER/, 'hidden-corner'],
@@ -5129,6 +5274,10 @@ var FOTO_EXTRAS = [
   [/FREESLIDE/, 'freeslide'],
   [/FREESWING/, 'freeswing'],
   [/FREESPACE/, 'freespace'],
+  [/^PUSH|PUSH OPEN/, 'push'],
+  [/CARRITO BUTANO|BOMBONA/, 'carrito-butano'],
+  [/MARCO MICROONDAS/, 'marco-microondas'],
+  [/SOPORTE CUBE/, 'soporte-cube'],
   [/ESCAMOTEABLE/, 'escamoteable'],
   [/ESCUADRA ABATIBLE/, 'escuadra-abatible'],
   [/SOPORTE OCULTO|TRIADE|SOPORTE BALDA/, 'soporte-oculto'],
