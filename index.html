@@ -414,7 +414,7 @@ body.bloq #ESTADO-AVISO { display:block; }
 </head>
 <body>
 <nav>
-  <div class="logo">&#x1FAB5; <span class="logo-name" id="NOMBRE-EMP">Presupuestos </span><span style="font-size:.79rem;opacity:.45;font-family:'DM Sans',sans-serif;font-weight:400;letter-spacing:.03em" id="APPVER">v194</span></div>
+  <div class="logo">&#x1FAB5; <span class="logo-name" id="NOMBRE-EMP">Presupuestos </span><span style="font-size:.79rem;opacity:.45;font-family:'DM Sans',sans-serif;font-weight:400;letter-spacing:.03em" id="APPVER">v195</span></div>
   <button onclick="go('b')" class="on" id="nb">Presupuesto</button>
   <button onclick="go('c')" id="nc" class="hide-cliente">Cat&#225;logo</button>
   <button onclick="go('s')" id="ns" class="hide-cliente">Configuraci&#243;n</button>
@@ -8555,7 +8555,11 @@ function renderExtrasEditor(filter) {
     var instV = (ST.exmInst && ST.exmInst[exmKey(ex)]) || 0;
     html += '<tr style="border-bottom:1px solid var(--line)">'
       +'<td style="padding:4px 6px;color:var(--ink2)">'+eh(label)+(ex.rep?' <span style="font-size:.76rem;color:#888">(reemplazo)</span>':'')+'</td>'
-      +'<td style="padding:3px;width:95px"><input type="number" step="0.5" min="0" style="width:85px;text-align:right;font-size:.78rem;padding:3px 5px" value="'+ex.p+'" data-exi="'+i+'" onchange="updExM(this)"></td>'
+      +(ex.compra != null
+        // v194: con precio de compra (tarifa por medida) la app cobra compra + margen de su categoría, no el precio antiguo
+        ? '<td style="padding:3px 6px;width:95px;text-align:right;white-space:nowrap" title="Precio de venta: compra de tarifa + margen de la categoría">'
+          +(Math.round(ex.compra*(1+margenExtCat(ex.catm))*100)/100).toFixed(2)+' \u20ac<div style="font-size:.7rem;color:var(--muted)">compra '+Number(ex.compra).toFixed(2)+'</div></td>'
+        : '<td style="padding:3px;width:95px"><input type="number" step="0.5" min="0" style="width:85px;text-align:right;font-size:.78rem;padding:3px 5px" value="'+ex.p+'" data-exi="'+i+'" onchange="updExM(this)"></td>')
       +'<td style="padding:3px;width:95px"><input type="number" step="0.5" min="0" style="width:85px;text-align:right;font-size:.78rem;padding:3px 5px;background:#f0f7f3" value="'+instV+'" data-imk="'+eh(exmKey(ex))+'" onchange="updExMInst(this)" title="Instalaci\u00f3n (precio cerrado, sin margen)"></td>'
       +'</tr>';
   });

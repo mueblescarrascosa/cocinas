@@ -3,7 +3,7 @@
 // Las tipografías y la librería de PDF (cdnjs): de la copia guardada, que se refresca por detrás.
 // Supabase y WhatsApp no se tocan: van siempre a la red.
 // Al actualizarse solo borra sus cachés (cocinas-*): en la misma web hay otras apps con las suyas.
-const CACHE = 'cocinas-v76';
+const CACHE = 'cocinas-v77';
 const APP = ['./', './index.html', './armarios.js', './libreta.js', './colores.js', './asistente.js', './asistente.css', './guia-uso.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 // Fotos de los extras, muestras de puertas y encimeras y cajones: se guardan al instalar para verlas sin cobertura (si alguna falla, no frena la instalación).
 // Las de electrodomésticos y las de cada código de extra (img/electro, img/extras/c) son muchas: se guardan la primera vez que se ven.
