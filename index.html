@@ -414,7 +414,7 @@ body.bloq #ESTADO-AVISO { display:block; }
 </head>
 <body>
 <nav>
-  <div class="logo">&#x1FAB5; <span class="logo-name" id="NOMBRE-EMP">Presupuestos </span><span style="font-size:.79rem;opacity:.45;font-family:'DM Sans',sans-serif;font-weight:400;letter-spacing:.03em" id="APPVER">v197</span></div>
+  <div class="logo">&#x1FAB5; <span class="logo-name" id="NOMBRE-EMP">Presupuestos </span><span style="font-size:.79rem;opacity:.45;font-family:'DM Sans',sans-serif;font-weight:400;letter-spacing:.03em" id="APPVER">v198</span></div>
   <button onclick="go('b')" class="on" id="nb">Presupuesto</button>
   <button onclick="go('c')" id="nc" class="hide-cliente">Cat&#225;logo</button>
   <button onclick="go('s')" id="ns" class="hide-cliente">Configuraci&#243;n</button>
@@ -6248,42 +6248,49 @@ function _tallerLista(m) {
 }
 function _frenteProv(g) { return /MONPUERTAS/i.test(String((g && g.frenteRef && g.frenteRef.marca) || '')) ? 'monpuertas' : 'briforma'; }
 function desgloseLineas() {
-  var filas = [], tot = {coste: 0, venta: 0, taller: 0};
+  var filas = [], tot = {coste: 0, venta: 0, taller: 0, mano: 0};
   var fB = _fDto('briforma');
   var f2 = function(v){ return Math.round(v * 100) / 100; };
   ST.groups.forEach(function(g){
     if (g.opcional) return;
     var sub = gsub(g), dto = (g.desc > 0 && sub > 0) ? descuentoGrupo(g, sub) : 0, fDto = sub > 0 ? 1 - dto / sub : 1;
     g.lines.forEach(function(l){
-      var und = l.und || 1, venta = f2(lineTotal(l, g) * fDto), coste = 0, partes = [], hTaller = 0;
+      var und = l.und || 1, venta = f2(lineTotal(l, g) * fDto), coste = 0, partes = [], hTaller = 0, mano = 0;   // v198: mano = taller + instalar; compra = coste − mano
       if (g.tipo === 'muebles') {
         var bd = calcBreakdown(l.m+' '+l.mo+' '+l.med, CALS.indexOf(g.cal), g), mm = MODMAP[l.m+' '+l.mo+' '+l.med];
         if (bd) {
           var rc = bd.casco * fB, rf = bd.frentes * _fDto(_frenteProv(g)), rh = mm ? _herrCosteReal(mm, g, l) : bd.herrajes;
           coste += (rc + rf + rh + bd.montaje) * und;
           partes.push(['casco', rc * und], ['puertas', rf * und], ['herrajes', rh * und], ['taller', bd.montaje * und]);
+          mano += bd.montaje * und;
           hTaller = bd.montaje * und / (ST.params.tarifa_taller || 21);
           if (l.sinVarillas) coste -= varillasBase(l.m, l.mo, l.med) * varillaPrecio(l.m, l.mo, l.med) * und;
         }
         var tc = MOTOR === 2 ? tiradorLineaCoste(l, g) : 0;
         if (tc) { coste += tc; partes.push([tiradorSel(g).tipo === 'unero' ? 'uñero' : 'tirador', tc]); }
         var ce = 0;
-        (l.extras||[]).forEach(function(ex){ ce += (_exCoste(ex, g) * (/briforma/i.test(ex.prov||'') ? fB : 1) + (MOTOR === 2 ? (ex.inst||0) : 0)) * und; });
+        (l.extras||[]).forEach(function(ex){ ce += (_exCoste(ex, g) * (/briforma/i.test(ex.prov||'') ? fB : 1) + (MOTOR === 2 ? (ex.inst||0) : 0)) * und; if (MOTOR === 2) mano += (ex.inst||0) * und; });
         if (ce) { coste += ce; partes.push(['extras', ce]); }
       } else if (g.tipo === 'armario') {
         var r = window.ARM ? ARM.calcularLinea(l) : null;
         if (r) {
-          coste = r.coste * und; hTaller = r.horas * und;
+          coste = r.coste * und; hTaller = r.horas * und; mano = (r.taller + r.colocacion) * und;
           partes.push(['material', (r.materiales + r.extras) * und], ['taller', r.taller * und], ['colocación', r.colocacion * und]);
         }
       } else if (g.tipo === 'costados' || g.tipo === 'regletas') {
         var tp = _tallerPieza(g.tipo), rw = rawCost(l, g) || 0;
         coste = ((rw - tp) * fB + tp) * und;   // tablero de la tarifa de Briforma con tu descuento + taller
+        mano = tp * und;
       } else {
         var raw = rawCost(l, g);
         if (g.tipo === 'extras' && raw != null) {
           var xi = extraInfoGeneral(l.m, l.mo), ins = getExtraInst(l.m, l.mo) || 0;
           if (xi && /briforma/i.test(xi.prov||'')) raw = (raw - ins) * fB + ins;
+          mano = ((xi || {}).tipo === 'servicio' ? raw : ins) * und;   // colocar encimera, agujeros: todo es mano de obra
+        }
+        if (g.tipo === 'electro') {
+          var el = l.soloInst ? null : _findElectro(l);
+          mano = (l.soloInst ? (parseFloat(l.instBase) || 0) : (el ? instElectro(el) : 0)) * und;
         }
         coste = (raw || 0) * und;
         (l.extras||[]).forEach(function(ex){ coste += _exCoste(ex, g) * und; });
@@ -6291,15 +6298,16 @@ function desgloseLineas() {
       var nombre = g.tipo === 'armario' ? ((l.arm && l.arm.nombre) || 'Armario') + (l.arm ? ' ' + l.arm.ancho + '×' + l.arm.alto : '')
         : [l.m, l.mo, l.med !== '—' ? l.med : ''].filter(Boolean).join(' ');
       var mmL = g.tipo === 'muebles' ? MODMAP[l.m+' '+l.mo+' '+l.med] : null;
-      filas.push({nombre: nombre, und: und, coste: f2(coste), venta: venta, partes: partes, horas: hTaller, dto: dto > 0,
+      mano = Math.min(Math.max(mano, 0), coste);
+      filas.push({nombre: nombre, und: und, coste: f2(coste), compra: f2(coste - mano), mano: f2(mano), venta: venta, partes: partes, horas: hTaller, dto: dto > 0,
         herr: mmL ? _herrLista(mmL, g, l) : [], tall: mmL ? _tallerLista(mmL) : []});
-      tot.coste += coste; tot.venta += venta; tot.taller += hTaller;
+      tot.coste += coste; tot.venta += venta; tot.taller += hTaller; tot.mano += mano;
     });
   });
   var ml = computeML(), metros = Object.keys(ml).reduce(function(s, k){ return s + ml[k]; }, 0);
   var inst = getInstalacion(), costeInst = MOTOR === 2 ? f2(metros * (ST.params.coste_inst_ml || 0)) : 0;
   var hMontaje = costeInst / (ST.params.tarifa_taller || 21), trans = getTransporte();
-  return {filas: filas, coste: f2(tot.coste), venta: f2(tot.venta), hTaller: Math.round(tot.taller * 10) / 10,
+  return {filas: filas, coste: f2(tot.coste), compra: f2(tot.coste - tot.mano), mano: f2(tot.mano), venta: f2(tot.venta), hTaller: Math.round(tot.taller * 10) / 10,
     metros: f2(metros), inst: inst, costeInst: costeInst, hMontaje: Math.round(hMontaje * 10) / 10, trans: trans};
 }
 function _desgloseLineasHtml() {
@@ -6307,9 +6315,10 @@ function _desgloseLineasHtml() {
   var td = 'padding:5px 4px;border-bottom:1px solid var(--line);vertical-align:top', tdr = td + ';text-align:right;white-space:nowrap';
   var gan = function(c, v){ var g = v - c; return '<td style="'+tdr+';color:'+(g >= 0 ? '#2d6a4f' : '#c0392b')+';font-weight:600">'+e(g)+(v > 0 ? '<br><small style="font-weight:400">'+Math.round(g / v * 100)+' %</small>' : '')+'</td>'; };
   var h = '<div style="margin-top:22px;font-family:\'DM Serif Display\',serif;font-size:1.05rem;margin-bottom:6px">🧾 Línea a línea: lo que te cuesta y lo que cobras</div>'
-    + '<p class="mut" style="margin-bottom:8px;font-size:.76rem">Sin IVA. La venta ya lleva el descuento del grupo, si lo hay. El coste es lo que pagas de verdad: tarifa con tu descuento de compra (Briforma ' + _dtoCompra().briforma.join(' + ') + ' %, Monpuertas ' + (_dtoCompra().monpuertas.join(' + ') || '0') + ' %) más tus horas. Würth, bysanchez y Mengual, a su precio.</p>'
-    + '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.78rem"><thead><tr style="background:#1a1a2e;color:#fff">'
-    + '<th style="padding:5px 4px;text-align:left">Concepto</th><th style="padding:5px 4px;text-align:right">Te cuesta</th><th style="padding:5px 4px;text-align:right">Cobras</th><th style="padding:5px 4px;text-align:right">Ganas</th></tr></thead><tbody>';
+    + '<p class="mut" style="margin-bottom:8px;font-size:.76rem">Sin IVA. La venta ya lleva el descuento del grupo, si lo hay. <b>Compra</b> es lo que pagas a los proveedores (sin tus horas ni la instalación); <b>Taller y montaje</b>, tu mano de obra. El coste es lo que pagas de verdad: tarifa con tu descuento de compra (Briforma ' + _dtoCompra().briforma.join(' + ') + ' %, Monpuertas ' + (_dtoCompra().monpuertas.join(' + ') || '0') + ' %) más tus horas. Würth, bysanchez y Mengual, a su precio.</p>'
+    + '<style>@media (max-width:480px){.rent-t{font-size:.68rem!important}.rent-t td,.rent-t th{padding:4px 2px!important}.rent-t small{font-size:.62rem}}</style>'
+    + '<div style="overflow-x:auto"><table class="rent-t" style="width:100%;border-collapse:collapse;font-size:.78rem"><thead><tr style="background:#1a1a2e;color:#fff">'
+    + '<th style="padding:5px 4px;text-align:left">Concepto</th><th style="padding:5px 4px;text-align:right">Compra</th><th style="padding:5px 4px;text-align:right" title="Tus horas de taller y lo que cuesta instalar">Taller y montaje</th><th style="padding:5px 4px;text-align:right">Cobras</th><th style="padding:5px 4px;text-align:right">Ganas</th></tr></thead><tbody>';
   d.filas.forEach(function(f){
     var det = f.partes.filter(function(p){ return p[1] > 0.004; }).map(function(p){ return p[0] + ' ' + e(p[1]); }).join(' · ');
     if (f.horas) det += (det ? ' · ' : '') + (Math.round(f.horas * 10) / 10).toString().replace('.', ',') + ' h de taller';
@@ -6317,13 +6326,13 @@ function _desgloseLineasHtml() {
     var hz = f.herr.length ? '<br><small style="color:#555">🔩 Herrajes: ' + f.herr.map(function(x){ return x.cant + ' × ' + eh(x.n) + ' (' + e(x.eur) + ')'; }).join(' · ') + '</small>' : '';
     var tz = f.tall.length ? '<br><small style="color:#555">🔧 Taller: ' + f.tall.map(function(x){ return (x[1] > 1 ? x[1] + ' × ' : '') + x[0] + ' ' + Math.round(x[2] / tr * 60) + ' min'; }).join(' · ') + '</small>' : '';
     h += '<tr><td style="'+td+'">'+(f.und > 1 ? f.und + ' × ' : '')+eh(f.nombre)+(f.dto ? ' <small style="color:#b5651d">(con dto.)</small>' : '')
-      + (det ? '<br><small class="mut">'+det+'</small>' : '') + hz + tz +'</td><td style="'+tdr+'">'+e(f.coste)+'</td><td style="'+tdr+'">'+e(f.venta)+'</td>'+gan(f.coste, f.venta)+'</tr>';
+      + (det ? '<br><small class="mut">'+det+'</small>' : '') + hz + tz +'</td><td style="'+tdr+'">'+e(f.compra)+'</td><td style="'+tdr+'">'+(f.mano ? e(f.mano) : '—')+'</td><td style="'+tdr+'">'+e(f.venta)+'</td>'+gan(f.coste, f.venta)+'</tr>';
   });
   if (d.inst || d.costeInst) h += '<tr><td style="'+td+'">Montaje en casa del cliente<br><small class="mut">'+d.metros.toString().replace('.', ',')+' m de muebles · '
-    + 'coste a '+(ST.params.coste_inst_ml||0)+' €/m</small></td><td style="'+tdr+'">'+e(d.costeInst)+'</td><td style="'+tdr+'">'+e(d.inst)+'</td>'+gan(d.costeInst, d.inst)+'</tr>';
-  if (d.trans) h += '<tr><td style="'+td+'">Transporte</td><td style="'+tdr+'">—</td><td style="'+tdr+'">'+e(d.trans)+'</td><td style="'+tdr+'"></td></tr>';
+    + 'coste a '+(ST.params.coste_inst_ml||0)+' €/m</small></td><td style="'+tdr+'">—</td><td style="'+tdr+'">'+e(d.costeInst)+'</td><td style="'+tdr+'">'+e(d.inst)+'</td>'+gan(d.costeInst, d.inst)+'</tr>';
+  if (d.trans) h += '<tr><td style="'+td+'">Transporte</td><td style="'+tdr+'">—</td><td style="'+tdr+'">—</td><td style="'+tdr+'">'+e(d.trans)+'</td><td style="'+tdr+'"></td></tr>';
   var C = d.coste + d.costeInst, V = d.venta + d.inst + d.trans;
-  h += '<tr style="font-weight:700;border-top:2px solid var(--ink)"><td style="padding:8px">TOTAL</td><td style="padding:8px;text-align:right;white-space:nowrap">'+e(C)+'</td><td style="padding:8px;text-align:right;white-space:nowrap">'+e(V)+'</td>'+gan(C, V)+'</tr>'
+  h += '<tr style="font-weight:700;border-top:2px solid var(--ink)"><td style="padding:8px 4px">TOTAL<br><small class="mut" style="font-weight:400">te cuesta '+e(C)+'</small></td><td style="padding:8px 4px;text-align:right;white-space:nowrap">'+e(d.compra)+'</td><td style="padding:8px 4px;text-align:right;white-space:nowrap">'+e(d.mano + d.costeInst)+'</td><td style="padding:8px;text-align:right;white-space:nowrap">'+e(V)+'</td>'+gan(C, V)+'</tr>'
     + '</tbody></table></div>';
   var hh = function(v){ return v.toString().replace('.', ','); };
   h += '<div style="margin-top:14px;padding:10px 12px;background:#f6f4ef;border-radius:8px;font-size:.84rem;line-height:1.6">'
@@ -6393,7 +6402,10 @@ function openRentabilidad() {
       + ' <span class="mut">Quítalo para ver el coste a precio de tarifa. No cambia lo que cobras.</span></span></label>' : '')
     +'<table style="width:100%;border-collapse:collapse;font-size:.87rem"><tbody>'
     +row(MOTOR === 2 ? 'Coste real (material + taller + herrajes + extras + instalar)' : 'Coste real (material + taller + herrajes + extras)', _rd.coste.toFixed(2)+' \u20ac')
-    +(MOTOR === 2 ? row('de ellos, instalar', _rd.costeInst.toFixed(2)+' \u20ac', {indent:true}) : '')
+    +(MOTOR === 2 ? (function(){ var dl = desgloseLineas();
+        return row('Compra a proveedores (material, aparatos)', dl.compra.toFixed(2)+' \u20ac', {indent:true})
+          + row('Taller y colocaciones', dl.mano.toFixed(2)+' \u20ac', {indent:true})
+          + row('Montaje en casa del cliente', _rd.costeInst.toFixed(2)+' \u20ac', {indent:true}); })() : '')
     +row(MOTOR === 2 ? 'Venta de muebles, extras e instalaci\u00f3n' : 'PVP muebles y extras (con margen'+(ST.groups.some(function(g){return (g.adj||0)!==0;})?' y ajustes':'')+')', _rd.base.toFixed(2)+' \u20ac')
     +row('Margen bruto', margen.toFixed(2)+' \u20ac \u00b7 '+pct+'% s/venta', {strong:true, color: margen>=0?'#2d6a4f':'#c0392b'})
     +row('Horas de taller estimadas (montaje)', bc.horas+' h', {indent:true})
@@ -9114,10 +9126,16 @@ function colorCodigo(cod, marca) {
     var t = (raw.replace(/[^A-Z0-9]/g, '').match(/^[A-Z]{2,4}\d+([A-Z]{1,3})/) || [])[1] || '';
     if (/W/.test(t)) return 'blanco'; if (/[IXS]/.test(t)) return 'inox'; if (/B/.test(t)) return 'negro';
   }
+  // v198: Beko: las letras del final (BBIE12100XD y BHCB91622BXH inox, BBIE18300W blanco, BHCA66641BBHS negro; TSE1284N y …HG sin color seguro)
+  if (mk === 'BEKO') {
+    var k = (raw.replace(/[^A-Z0-9]/g, '').match(/\d([A-Z]+)\d*$/) || [])[1] || '';
+    return /X/.test(k) ? 'inox' : /W/.test(k) ? 'blanco' : /[BK]/.test(k) ? 'negro' : null;
+  }
   if (/(X|XP|IX|XC|TX|SS)$/.test(c)) return 'inox';
-  if (/(BK|NG|RN|MN|TN|GN)$/.test(c) || (/N$/.test(c) && mk !== 'BEKO')) return 'negro';   // Beko TSE1284N es blanco
+  if (/(BK|NG|RN|MN|TN|GN)$/.test(c) || /N$/.test(c)) return 'negro';
   if (/(W|WH|EW|DW)$/.test(c)) return 'blanco';
-  if (/B$/.test(c) && !/JOHNSON/.test(mk)) return 'blanco';
+  // …B: en Candy, Haier, Hoover y Hisense es negro (H6ID2P5B3YTB, CA6N1T1HTB); en Balay y otras, blanco (3CP5002B3)
+  if (/B$/.test(c) && !/JOHNSON/.test(mk)) return /^(CANDY|HAIER|HOOVER|HISENSE)$/.test(mk) ? 'negro' : 'blanco';
   return null;
 }
 // Colores que ofrece un aparato: [{color, v}] (v = su variante de color, o null)
