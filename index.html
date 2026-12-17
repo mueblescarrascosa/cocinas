@@ -414,7 +414,7 @@ body.bloq #ESTADO-AVISO { display:block; }
 </head>
 <body>
 <nav>
-  <div class="logo">&#x1FAB5; <span class="logo-name" id="NOMBRE-EMP">Presupuestos </span><span style="font-size:.79rem;opacity:.45;font-family:'DM Sans',sans-serif;font-weight:400;letter-spacing:.03em" id="APPVER">v195</span></div>
+  <div class="logo">&#x1FAB5; <span class="logo-name" id="NOMBRE-EMP">Presupuestos </span><span style="font-size:.79rem;opacity:.45;font-family:'DM Sans',sans-serif;font-weight:400;letter-spacing:.03em" id="APPVER">v196</span></div>
   <button onclick="go('b')" class="on" id="nb">Presupuesto</button>
   <button onclick="go('c')" id="nc" class="hide-cliente">Cat&#225;logo</button>
   <button onclick="go('s')" id="ns" class="hide-cliente">Configuraci&#243;n</button>
@@ -478,7 +478,7 @@ body.bloq #ESTADO-AVISO { display:block; }
   </div>
 </div>
 <div id="RENTMOD" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:300;align-items:center;justify-content:center">
-  <div style="background:#fff;border-radius:10px;padding:26px;width:560px;max-width:95vw;max-height:85vh;overflow-y:auto;box-shadow:0 8px 40px rgba(0,0,0,.2)">
+  <div style="background:#fff;border-radius:10px;padding:clamp(14px,4vw,26px);width:720px;max-width:95vw;max-height:88vh;overflow-y:auto;box-sizing:border-box;box-shadow:0 8px 40px rgba(0,0,0,.2)">
     <div style="font-family:'DM Serif Display',serif;font-size:1.15rem;margin-bottom:4px">&#x1F4CA; Rentabilidad del presupuesto</div>
     <p class="mut" style="margin-bottom:14px">Vista privada &#8212; nunca aparece en el PDF del cliente.</p>
     <div id="RENT-BODY"></div>
@@ -1659,6 +1659,8 @@ function _rmpMotor() {
       +'<div style="width:150px"><lbl>Plus otros rincones (€)</lbl><input type="number" id="m2-plus-otros" step="1" min="0"></div>'
       +'<div style="width:170px"><lbl>Coste de instalar (€/m, rentabilidad)</lbl><input type="number" id="m2-coste-inst" step="5" min="0"></div>'
       +'<div style="width:170px"><lbl>Instalar campana, mínimo (€)</lbl><input type="number" id="m2-inst-campana" step="5" min="0"></div>'
+      +'<div style="width:190px"><lbl>Tu dto. de compra Briforma/Cincocina (%)</lbl><input type="text" id="m2-dto-bri" placeholder="17+3" title="Uno detrás de otro: 17+3 = pagas el 80,5 % de la tarifa. Solo cambia el coste (rentabilidad), no el precio de venta"></div>'
+      +'<div style="width:190px"><lbl>Tu dto. de compra Monpuertas (%)</lbl><input type="text" id="m2-dto-mon" placeholder="0" title="Solo cambia el coste (rentabilidad), no el precio de venta"></div>'
       +'</div><div style="margin-top:12px"><lbl>Taller por pieza (€)</lbl><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:8px">'
       + M2_TALLER.map(function(t){ return '<div><lbl>'+t[1]+'</lbl><input type="number" id="m2-t-'+t[0]+'" step="0.05" min="0"></div>'; }).join('')
       +'</div></div>';
@@ -1684,6 +1686,7 @@ function _rmpMotor() {
   var P = ST.params, tl = P.taller || {}, pon = function(id, v){ var e = document.getElementById(id); if (e) e.value = (v == null ? '' : v); };
   pon('m2-margen', P.margen_unico); pon('m2-ml-puente', P.ml_puente); pon('m2-plus-ciego', P.plus_rincon_ciego);
   pon('m2-plus-otros', P.plus_rincon_otros); pon('m2-coste-inst', P.coste_inst_ml); pon('m2-inst-campana', P.inst_min_campana);
+  var dc = _dtoCompra(); pon('m2-dto-bri', dc.briforma.join('+')); pon('m2-dto-mon', dc.monpuertas.join('+'));
   M2_TALLER.forEach(function(t){ pon('m2-t-'+t[0], tl[t[0]]); });
 }
 function _saveCfgM2() {
@@ -1692,6 +1695,9 @@ function _saveCfgM2() {
   var m = parseFloat((document.getElementById('m2-margen')||{}).value);
   margenUnico(isNaN(m) ? P.margen_unico : m);
   lee('m2-ml-puente','ml_puente'); lee('m2-plus-ciego','plus_rincon_ciego'); lee('m2-plus-otros','plus_rincon_otros'); lee('m2-coste-inst','coste_inst_ml'); lee('m2-inst-campana','inst_min_campana');
+  var lis = function(id){ var e = document.getElementById(id); return e ? String(e.value).split(/[+,;\s]+/).map(parseFloat).filter(function(x){ return !isNaN(x) && x > 0 && x < 100; }) : null; };
+  var db = lis('m2-dto-bri'), dm = lis('m2-dto-mon');
+  if (db && dm) P.dto_compra = {briforma: db, monpuertas: dm};
   if (!P.taller) P.taller = {};
   M2_TALLER.forEach(function(t){ lee('m2-t-'+t[0], t[0], P.taller); });
 }
@@ -1703,6 +1709,7 @@ function rentabilidadDatos() {
     costeInst = Math.round(Object.keys(ml).reduce(function(s, k){ return s + ml[k]; }, 0) * (ST.params.coste_inst_ml||0) * 100) / 100;
     base = pvp + inst;
   }
+  if (MOTOR === 2) bc = {coste: desgloseLineas().coste, horas: bc.horas};   // v196: coste real, con tu descuento de compra
   var coste = Math.round((bc.coste + costeInst) * 100) / 100, margen = Math.round((base - coste) * 100) / 100;
   return {coste: coste, costeInst: costeInst, pvp: pvp, inst: inst, base: base, margen: margen, pct: base > 0 ? Math.round(margen/base*1000)/10 : 0, horas: bc.horas};
 }
@@ -1825,6 +1832,7 @@ function gp(m, mo, med, cal, tipo, g) {
   var c = costeBase(m, mo, med, cal, tipo, g);
   if (c === null) return null;
   if (tipo === 'extras' && MOTOR === 2) {
+    if ((extraInfoGeneral(m, mo) || {}).tipo === 'servicio') return c;   // v196: mano de obra (colocar encimera, agujeros) sin margen
     var mg = _margenGeneralM2(m);
     if (mg != null) return _aplicaMargen(c, mg * 100);
   }
@@ -3950,18 +3958,24 @@ function _tirFrentes(l) {
   var n = m ? (m.cant1||0) + (m.cant2||0) : 0, an = (parseFloat(l.med)||0) * 10;
   return n ? [[n, 0, an]] : [];
 }
-// € por frente de uñero: el mayor entre fuentes, por ancho (o por alto en columnas) y color
+// € por frente de uñero, por el ancho de la puerta y su color. v196 (17/12/2026): del proveedor de la puerta del grupo;
+// si no se sabe, el más barato (antes: el más caro, y en columnas por el alto, que con la regla de tres pasaba de 50 €).
 function uneroPrecio(largo, color, fuente) {
   var col = {plata:2, blanco:3, negro:4, antracita:5}[color] || 2, porF = {};
   (TIR.uneros||[]).forEach(function(r){ if (!fuente || r[0] === fuente) (porF[r[0]] = porF[r[0]] || []).push(r); });
-  var mx = 0;
+  var mn = null;
   Object.keys(porF).forEach(function(f){
     var fs = porF[f].sort(function(a,b){ return a[1]-b[1]; });
     var r = fs.filter(function(x){ return x[1] >= largo - 3; })[0], v;
     if (r) v = r[col]; else { r = fs[fs.length-1]; v = r[col] * largo / r[1]; }   // más largo que la tabla: regla de tres
-    if (v > mx) mx = v;
+    if (mn === null || v < mn) mn = v;
   });
-  return Math.round(mx*100)/100;
+  return Math.round((mn || 0)*100)/100;
+}
+// Proveedor del uñero según la marca de la puerta elegida en el grupo (null: no se sabe → el más barato)
+function _tirFuenteGrupo(g) {
+  var mk = String((g && g.frenteRef && g.frenteRef.marca) || '').toUpperCase();
+  return /MONPUERTAS/.test(mk) ? 'monpuertas' : /BRIFORMA/.test(mk) ? 'briforma' : null;
 }
 function _tirFila(k) { return (TIR.filas||{})[k]; }
 // € por frente de un integrado (forma, grada, vector, lineal) según su ancho; más ancho que la tabla, regla de tres
@@ -3988,10 +4002,9 @@ function tiradorGrupo(g) {
   } else if (s.tipo === 'unero') {
     var nf = 0;
     lines.forEach(function(l){
-      var fam = _tirFam(l.m+' '+l.mo+' '+l.med), c = 0;
+      var c = 0, fte = _tirFuenteGrupo(g);
       _tirFrentes(l).forEach(function(x){
-        var largo = fam === 'columna' && x[1] ? x[1] : x[2];
-        c += x[0] * uneroPrecio(largo, s.color); nf += x[0] * (l.und||1);
+        c += x[0] * uneroPrecio(x[2], s.color, fte); nf += x[0] * (l.und||1);
       });
       suma(l.id, c * (l.und||1));
     });
@@ -6181,6 +6194,117 @@ function openComparador() {
 }
 
 // ── 3. RENTABILIDAD ────────────────────────────────────────
+// v196: coste, venta y ganancia de cada línea (con el descuento de su grupo repartido), y tiempos de taller y montaje.
+// Montaje estimado = metros × coste de instalar (€/m) ÷ lo que cuesta tu hora (tarifa de taller).
+// v196: tu descuento de compra (17 % y luego 3 % en Briforma/Cincocina; 20 % en Monpuertas). Solo para el coste; el precio de venta sigue saliendo de la tarifa.
+function _dtoCompra() {
+  var d = (ST.params && ST.params.dto_compra) || {};
+  return {briforma: Array.isArray(d.briforma) ? d.briforma : [17, 3], monpuertas: Array.isArray(d.monpuertas) ? d.monpuertas : [20]};   // Monpuertas: 20 % en factura (2026A01433, 22/07/2026)
+}
+function _fDto(prov) {
+  if (MOTOR !== 2) return 1;
+  return (_dtoCompra()[prov] || []).reduce(function(f, x){ return f * (1 - (parseFloat(x)||0) / 100); }, 1);
+}
+// Herraje de Briforma (lleva tu descuento) o de otra tienda (Würth, Menage/bysanchez, «precio de hoy»): por su código y nombre
+function _herrEsBriforma(cod, nombre) {
+  return !(/W[ÜU]RTH|MENAGE/i.test(String(nombre||'')) || /^HOY-|^068/.test(String(cod||'')));
+}
+// Coste real de los herrajes de un mueble, con el descuento en los de Briforma
+function _herrCosteReal(m, g, l) {
+  var f = _fDto('briforma'), tot = 0;
+  if (m.receta && hayHerr()) {
+    herrResolver(m.receta, herrSel(g)).forEach(function(it){
+      var h = HERR_CAT[it.cod]; if (!h) return;
+      if (l && l.sinVarillas && (HERR_FAM_APP[h.fam] || 'otros') === 'varillas') return;
+      tot += herrPrecio(it.cod) * it.cant * (_herrEsBriforma(it.cod, h.d) ? f : 1);
+    });
+    return tot;
+  }
+  var hc = herrCoste(m, g, l);
+  return hc.total;
+}
+function _frenteProv(g) { return /MONPUERTAS/i.test(String((g && g.frenteRef && g.frenteRef.marca) || '')) ? 'monpuertas' : 'briforma'; }
+function desgloseLineas() {
+  var filas = [], tot = {coste: 0, venta: 0, taller: 0};
+  var fB = _fDto('briforma');
+  var f2 = function(v){ return Math.round(v * 100) / 100; };
+  ST.groups.forEach(function(g){
+    if (g.opcional) return;
+    var sub = gsub(g), dto = (g.desc > 0 && sub > 0) ? descuentoGrupo(g, sub) : 0, fDto = sub > 0 ? 1 - dto / sub : 1;
+    g.lines.forEach(function(l){
+      var und = l.und || 1, venta = f2(lineTotal(l, g) * fDto), coste = 0, partes = [], hTaller = 0;
+      if (g.tipo === 'muebles') {
+        var bd = calcBreakdown(l.m+' '+l.mo+' '+l.med, CALS.indexOf(g.cal), g), mm = MODMAP[l.m+' '+l.mo+' '+l.med];
+        if (bd) {
+          var rc = bd.casco * fB, rf = bd.frentes * _fDto(_frenteProv(g)), rh = mm ? _herrCosteReal(mm, g, l) : bd.herrajes;
+          coste += (rc + rf + rh + bd.montaje) * und;
+          partes.push(['casco', rc * und], ['puertas', rf * und], ['herrajes', rh * und], ['taller', bd.montaje * und]);
+          hTaller = bd.montaje * und / (ST.params.tarifa_taller || 21);
+          if (l.sinVarillas) coste -= varillasBase(l.m, l.mo, l.med) * varillaPrecio(l.m, l.mo, l.med) * und;
+        }
+        var tc = MOTOR === 2 ? tiradorLineaCoste(l, g) : 0;
+        if (tc) { coste += tc; partes.push([tiradorSel(g).tipo === 'unero' ? 'uñero' : 'tirador', tc]); }
+        var ce = 0;
+        (l.extras||[]).forEach(function(ex){ ce += (_exCoste(ex, g) * (/briforma/i.test(ex.prov||'') ? fB : 1) + (MOTOR === 2 ? (ex.inst||0) : 0)) * und; });
+        if (ce) { coste += ce; partes.push(['extras', ce]); }
+      } else if (g.tipo === 'armario') {
+        var r = window.ARM ? ARM.calcularLinea(l) : null;
+        if (r) {
+          coste = r.coste * und; hTaller = r.horas * und;
+          partes.push(['material', (r.materiales + r.extras) * und], ['taller', r.taller * und], ['colocación', r.colocacion * und]);
+        }
+      } else if (g.tipo === 'costados' || g.tipo === 'regletas') {
+        var tp = _tallerPieza(g.tipo), rw = rawCost(l, g) || 0;
+        coste = ((rw - tp) * fB + tp) * und;   // tablero de la tarifa de Briforma con tu descuento + taller
+      } else {
+        var raw = rawCost(l, g);
+        if (g.tipo === 'extras' && raw != null) {
+          var xi = extraInfoGeneral(l.m, l.mo), ins = getExtraInst(l.m, l.mo) || 0;
+          if (xi && /briforma/i.test(xi.prov||'')) raw = (raw - ins) * fB + ins;
+        }
+        coste = (raw || 0) * und;
+        (l.extras||[]).forEach(function(ex){ coste += _exCoste(ex, g) * und; });
+      }
+      var nombre = g.tipo === 'armario' ? ((l.arm && l.arm.nombre) || 'Armario') + (l.arm ? ' ' + l.arm.ancho + '×' + l.arm.alto : '')
+        : [l.m, l.mo, l.med !== '—' ? l.med : ''].filter(Boolean).join(' ');
+      filas.push({nombre: nombre, und: und, coste: f2(coste), venta: venta, partes: partes, horas: hTaller, dto: dto > 0});
+      tot.coste += coste; tot.venta += venta; tot.taller += hTaller;
+    });
+  });
+  var ml = computeML(), metros = Object.keys(ml).reduce(function(s, k){ return s + ml[k]; }, 0);
+  var inst = getInstalacion(), costeInst = MOTOR === 2 ? f2(metros * (ST.params.coste_inst_ml || 0)) : 0;
+  var hMontaje = costeInst / (ST.params.tarifa_taller || 21), trans = getTransporte();
+  return {filas: filas, coste: f2(tot.coste), venta: f2(tot.venta), hTaller: Math.round(tot.taller * 10) / 10,
+    metros: f2(metros), inst: inst, costeInst: costeInst, hMontaje: Math.round(hMontaje * 10) / 10, trans: trans};
+}
+function _desgloseLineasHtml() {
+  var d = desgloseLineas(), e = function(v){ return v.toFixed(2).replace('.', ',') + ' €'; };
+  var td = 'padding:5px 4px;border-bottom:1px solid var(--line);vertical-align:top', tdr = td + ';text-align:right;white-space:nowrap';
+  var gan = function(c, v){ var g = v - c; return '<td style="'+tdr+';color:'+(g >= 0 ? '#2d6a4f' : '#c0392b')+';font-weight:600">'+e(g)+(v > 0 ? '<br><small style="font-weight:400">'+Math.round(g / v * 100)+' %</small>' : '')+'</td>'; };
+  var h = '<div style="margin-top:22px;font-family:\'DM Serif Display\',serif;font-size:1.05rem;margin-bottom:6px">🧾 Línea a línea: lo que te cuesta y lo que cobras</div>'
+    + '<p class="mut" style="margin-bottom:8px;font-size:.76rem">Sin IVA. La venta ya lleva el descuento del grupo, si lo hay. El coste es lo que pagas de verdad: tarifa con tu descuento de compra (Briforma ' + _dtoCompra().briforma.join(' + ') + ' %, Monpuertas ' + (_dtoCompra().monpuertas.join(' + ') || '0') + ' %) más tus horas. Würth, bysanchez y Mengual, a su precio.</p>'
+    + '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:.78rem"><thead><tr style="background:#1a1a2e;color:#fff">'
+    + '<th style="padding:5px 4px;text-align:left">Concepto</th><th style="padding:5px 4px;text-align:right">Te cuesta</th><th style="padding:5px 4px;text-align:right">Cobras</th><th style="padding:5px 4px;text-align:right">Ganas</th></tr></thead><tbody>';
+  d.filas.forEach(function(f){
+    var det = f.partes.filter(function(p){ return p[1] > 0.004; }).map(function(p){ return p[0] + ' ' + e(p[1]); }).join(' · ');
+    if (f.horas) det += (det ? ' · ' : '') + (Math.round(f.horas * 10) / 10).toString().replace('.', ',') + ' h de taller';
+    h += '<tr><td style="'+td+'">'+(f.und > 1 ? f.und + ' × ' : '')+eh(f.nombre)+(f.dto ? ' <small style="color:#b5651d">(con dto.)</small>' : '')
+      + (det ? '<br><small class="mut">'+det+'</small>' : '')+'</td><td style="'+tdr+'">'+e(f.coste)+'</td><td style="'+tdr+'">'+e(f.venta)+'</td>'+gan(f.coste, f.venta)+'</tr>';
+  });
+  if (d.inst || d.costeInst) h += '<tr><td style="'+td+'">Montaje en casa del cliente<br><small class="mut">'+d.metros.toString().replace('.', ',')+' m de muebles · '
+    + 'coste a '+(ST.params.coste_inst_ml||0)+' €/m</small></td><td style="'+tdr+'">'+e(d.costeInst)+'</td><td style="'+tdr+'">'+e(d.inst)+'</td>'+gan(d.costeInst, d.inst)+'</tr>';
+  if (d.trans) h += '<tr><td style="'+td+'">Transporte</td><td style="'+tdr+'">—</td><td style="'+tdr+'">'+e(d.trans)+'</td><td style="'+tdr+'"></td></tr>';
+  var C = d.coste + d.costeInst, V = d.venta + d.inst + d.trans;
+  h += '<tr style="font-weight:700;border-top:2px solid var(--ink)"><td style="padding:8px">TOTAL</td><td style="padding:8px;text-align:right;white-space:nowrap">'+e(C)+'</td><td style="padding:8px;text-align:right;white-space:nowrap">'+e(V)+'</td>'+gan(C, V)+'</tr>'
+    + '</tbody></table></div>';
+  var hh = function(v){ return v.toString().replace('.', ','); };
+  h += '<div style="margin-top:14px;padding:10px 12px;background:#f6f4ef;border-radius:8px;font-size:.84rem;line-height:1.6">'
+    + '<b>⏱️ Tiempos estimados</b><br>'
+    + 'Taller: <b>' + hh(d.hTaller) + ' h</b><br>'
+    + (d.costeInst ? 'Montaje: <b>' + hh(d.hMontaje) + ' h</b> (≈ ' + hh(Math.round(d.hMontaje / 2 / 8 * 10) / 10) + ' días con 2 personas)<br>' : '')
+    + '<span class="mut" style="font-size:.74rem">Montaje = metros × coste de instalar (' + (ST.params.coste_inst_ml||0) + ' €/m) ÷ tu hora (' + (ST.params.tarifa_taller||21) + ' €/h). Se cambian en Configuración.</span></div>';
+  return h;
+}
 function budgetCost() {
   var coste = 0, minutos = 0;
   ST.groups.forEach(function(g){
@@ -6239,6 +6363,7 @@ function openRentabilidad() {
     +row('Transporte cobrado', trans.toFixed(2)+' \u20ac', {indent:true})
     +row('TOTAL presupuesto cliente (sin IVA)', totalCliente.toFixed(2)+' \u20ac', {strong:true})
     +'</tbody></table>'
+    +_desgloseLineasHtml()
     +'<p class="mut" style="margin-top:10px;font-size:.76rem">'+(MOTOR === 2 ? 'El margen ya descuenta el taller y lo que cuesta instalar; no incluye transporte ni gastos generales.' : 'El margen no incluye el coste de tu tiempo de instalaci\u00f3n ni transporte real \u2014 lo cobrado por esos conceptos se muestra aparte.')+'</p>'
     + (function(){
         var d = desgloseComponentes();
@@ -6249,7 +6374,7 @@ function openRentabilidad() {
         }
         var totalComp = d.casco+d.frentes+d.montaje+d.bisagras+d.cajones+d.patas+d.varillas+d.otros+d.costados+d.regletas+d.extras+d.electro;
         return '<div style="margin-top:22px;font-family:\'DM Serif Display\',serif;font-size:1.05rem;margin-bottom:6px">\ud83d\udd0d Desglose de costes por componente</div>'
-          +'<p class="mut" style="margin-bottom:10px;font-size:.76rem">Coste real (sin margen) de cada parte. \u00datil para ver d\u00f3nde se va el dinero.</p>'
+          +'<p class="mut" style="margin-bottom:10px;font-size:.76rem">Coste de cada parte a precio de tarifa, sin tu descuento de compra (el coste real est\u00e1 en la tabla de l\u00edneas). \u00datil para ver d\u00f3nde se va el dinero.</p>'
           +'<table style="width:100%;border-collapse:collapse;font-size:.85rem"><tbody>'
           +fila('\ud83e\udeb5 Cascos (estructura)', d.casco)
           +fila('\ud83d\udeaa Frentes (puertas y cajones vista)', d.frentes)
