@@ -414,7 +414,7 @@ body.bloq #ESTADO-AVISO { display:block; }
 </head>
 <body>
 <nav>
-  <div class="logo">&#x1FAB5; <span class="logo-name" id="NOMBRE-EMP">Presupuestos </span><span style="font-size:.79rem;opacity:.45;font-family:'DM Sans',sans-serif;font-weight:400;letter-spacing:.03em" id="APPVER">v196</span></div>
+  <div class="logo">&#x1FAB5; <span class="logo-name" id="NOMBRE-EMP">Presupuestos </span><span style="font-size:.79rem;opacity:.45;font-family:'DM Sans',sans-serif;font-weight:400;letter-spacing:.03em" id="APPVER">v197</span></div>
   <button onclick="go('b')" class="on" id="nb">Presupuesto</button>
   <button onclick="go('c')" id="nc" class="hide-cliente">Cat&#225;logo</button>
   <button onclick="go('s')" id="ns" class="hide-cliente">Configuraci&#243;n</button>
@@ -2421,9 +2421,9 @@ function herrResolver(rec, sel) {
   return orden.map(function(c){ return {cod:c, cant:items[c]}; });
 }
 // Precio de un código; si el color cambia el precio, el más alto de sus colores (nunca de menos)
-function herrPrecio(cod) {
+function herrPrecio(cod) {   // v197: con margen único, cada herraje al precio de su color; el sistema antiguo sigue con el del color más caro (no cambian sus precios)
   var h = HERR_CAT[cod]; if (!h) return 0;
-  if (!h.color) return h.p;
+  if (!h.color || MOTOR === 2) return h.p || 0;
   var v = h.p;
   Object.keys(HERR_CAT).forEach(function(k){
     var x = HERR_CAT[k];
@@ -4405,7 +4405,7 @@ function cambiarElectroLinea(gid, lid, dir) {
   var rus = esRustico(base), col = colorDe(l.color) || (coloresDe(base)[0] || {}).color || null;
   var L = (ST.electro || []).map(function(x, i){ return {e: x, i: i}; })
     .filter(function(x){ return tipoElectro(x.e) === tipo && String(x.e.marca || '').toUpperCase() === marca && x.e.coste > 0 && !CONJ_RARO.test(_sinAcentos(x.e.n || ''))
-      && esRustico(x.e) === rus && (x.e === base || (!_electroTapado(x.e) && _encajaColor(x.e, tipo, col, false))); })
+      && esRustico(x.e) === rus && (x.e === base || (!_electroTapado(x.e) && _encajaColor(x.e, tipo, col, !!col))); })
     .sort(function(a, b){ return a.e.coste - b.e.coste; });
   var k = L.findIndex(function(x){ return x.e === base; });
   if (k < 0) k = L.findIndex(function(x){ return x.e.coste >= base.coste; });
@@ -6202,7 +6202,7 @@ function _dtoCompra() {
   return {briforma: Array.isArray(d.briforma) ? d.briforma : [17, 3], monpuertas: Array.isArray(d.monpuertas) ? d.monpuertas : [20]};   // Monpuertas: 20 % en factura (2026A01433, 22/07/2026)
 }
 function _fDto(prov) {
-  if (MOTOR !== 2) return 1;
+  if (MOTOR !== 2 || (ST.params && ST.params.dto_compra_off)) return 1;   // v197: casilla «Contar mi descuento de compra» quitada
   return (_dtoCompra()[prov] || []).reduce(function(f, x){ return f * (1 - (parseFloat(x)||0) / 100); }, 1);
 }
 // Herraje de Briforma (lleva tu descuento) o de otra tienda (Würth, Menage/bysanchez, «precio de hoy»): por su código y nombre
@@ -6222,6 +6222,29 @@ function _herrCosteReal(m, g, l) {
   }
   var hc = herrCoste(m, g, l);
   return hc.total;
+}
+// v197: herrajes de un mueble uno a uno: [{n, cant, eur (unidad, coste real), tot}]
+function _herrLista(m, g, l) {
+  var f = _fDto('briforma'), out = [];
+  if (!(m && m.receta && hayHerr())) return out;
+  herrResolver(m.receta, herrSel(g)).forEach(function(it){
+    var h = HERR_CAT[it.cod]; if (!h) return;
+    if (l && l.sinVarillas && (HERR_FAM_APP[h.fam] || 'otros') === 'varillas') return;
+    var u = herrPrecio(it.cod) * (_herrEsBriforma(it.cod, h.d) ? f : 1);
+    out.push({n: h.d || it.cod, cant: it.cant, eur: u, tot: u * it.cant});
+  });
+  return out;
+}
+// v197: de dónde salen los minutos de taller de un mueble: [[pieza, cantidad, €]]
+function _tallerLista(m) {
+  var t = (ST.params && ST.params.taller) || {}, z = m && m.taller, out = [];
+  if (MOTOR !== 2 || !z) return out;
+  var nom = {bajo:'casco bajo', alto:'casco alto', columna:'casco columna', sobre:'casco sobre encimera', puente:'casco puente', rincon:'casco rincón', integrable:'casco integrable'};
+  if (t['casco_'+z.casco]) out.push([nom[z.casco] || 'casco', 1, t['casco_'+z.casco]]);
+  [['puertas','puerta','puerta'],['frentes','frente','frente'],['bisagras','bisagra','bisagra'],['cajones','cajon','cajón'],['abatibles','abatible','abatible'],['extraibles','extraible','extraíble']].forEach(function(x){
+    if (z[x[0]] && t[x[1]]) out.push([x[2], z[x[0]], t[x[1]] * z[x[0]]]);
+  });
+  return out;
 }
 function _frenteProv(g) { return /MONPUERTAS/i.test(String((g && g.frenteRef && g.frenteRef.marca) || '')) ? 'monpuertas' : 'briforma'; }
 function desgloseLineas() {
@@ -6267,7 +6290,9 @@ function desgloseLineas() {
       }
       var nombre = g.tipo === 'armario' ? ((l.arm && l.arm.nombre) || 'Armario') + (l.arm ? ' ' + l.arm.ancho + '×' + l.arm.alto : '')
         : [l.m, l.mo, l.med !== '—' ? l.med : ''].filter(Boolean).join(' ');
-      filas.push({nombre: nombre, und: und, coste: f2(coste), venta: venta, partes: partes, horas: hTaller, dto: dto > 0});
+      var mmL = g.tipo === 'muebles' ? MODMAP[l.m+' '+l.mo+' '+l.med] : null;
+      filas.push({nombre: nombre, und: und, coste: f2(coste), venta: venta, partes: partes, horas: hTaller, dto: dto > 0,
+        herr: mmL ? _herrLista(mmL, g, l) : [], tall: mmL ? _tallerLista(mmL) : []});
       tot.coste += coste; tot.venta += venta; tot.taller += hTaller;
     });
   });
@@ -6288,8 +6313,11 @@ function _desgloseLineasHtml() {
   d.filas.forEach(function(f){
     var det = f.partes.filter(function(p){ return p[1] > 0.004; }).map(function(p){ return p[0] + ' ' + e(p[1]); }).join(' · ');
     if (f.horas) det += (det ? ' · ' : '') + (Math.round(f.horas * 10) / 10).toString().replace('.', ',') + ' h de taller';
+    var tr = (Math.round((ST.params.tarifa_taller||21) * 100) / 100);
+    var hz = f.herr.length ? '<br><small style="color:#555">🔩 Herrajes: ' + f.herr.map(function(x){ return x.cant + ' × ' + eh(x.n) + ' (' + e(x.eur) + ')'; }).join(' · ') + '</small>' : '';
+    var tz = f.tall.length ? '<br><small style="color:#555">🔧 Taller: ' + f.tall.map(function(x){ return (x[1] > 1 ? x[1] + ' × ' : '') + x[0] + ' ' + Math.round(x[2] / tr * 60) + ' min'; }).join(' · ') + '</small>' : '';
     h += '<tr><td style="'+td+'">'+(f.und > 1 ? f.und + ' × ' : '')+eh(f.nombre)+(f.dto ? ' <small style="color:#b5651d">(con dto.)</small>' : '')
-      + (det ? '<br><small class="mut">'+det+'</small>' : '')+'</td><td style="'+tdr+'">'+e(f.coste)+'</td><td style="'+tdr+'">'+e(f.venta)+'</td>'+gan(f.coste, f.venta)+'</tr>';
+      + (det ? '<br><small class="mut">'+det+'</small>' : '') + hz + tz +'</td><td style="'+tdr+'">'+e(f.coste)+'</td><td style="'+tdr+'">'+e(f.venta)+'</td>'+gan(f.coste, f.venta)+'</tr>';
   });
   if (d.inst || d.costeInst) h += '<tr><td style="'+td+'">Montaje en casa del cliente<br><small class="mut">'+d.metros.toString().replace('.', ',')+' m de muebles · '
     + 'coste a '+(ST.params.coste_inst_ml||0)+' €/m</small></td><td style="'+tdr+'">'+e(d.costeInst)+'</td><td style="'+tdr+'">'+e(d.inst)+'</td>'+gan(d.costeInst, d.inst)+'</tr>';
@@ -6339,6 +6367,11 @@ function budgetCost() {
   return {coste: Math.round(coste*100)/100, horas: Math.round(minutos/60*10)/10};
 }
 
+// v197: contar o no el descuento de las empresas en el coste (se guarda en tu configuración)
+function _toggleDtoCompra(on) {
+  ST.params.dto_compra_off = !on;
+  save(); openRentabilidad();
+}
 function openRentabilidad() {
   if (!totalL()) { toast('A\u00f1ade muebles primero'); return; }
   var bc = budgetCost();
@@ -6353,7 +6386,12 @@ function openRentabilidad() {
       +'<td style="padding:8px 10px'+(opts.indent?';padding-left:24px;color:var(--muted)':'')+'">'+lbl+'</td>'
       +'<td style="padding:8px 10px;text-align:right'+(opts.color?';color:'+opts.color:'')+(opts.strong?';font-weight:700':'')+'">'+val+'</td></tr>';
   }
-  var html = '<table style="width:100%;border-collapse:collapse;font-size:.87rem"><tbody>'
+  var _dc = _dtoCompra();
+  var html = (MOTOR === 2 ? '<label style="display:flex;gap:8px;align-items:flex-start;background:#f4f7f2;border-radius:8px;padding:9px 11px;margin-bottom:12px;font-size:.86rem;cursor:pointer">'
+      + '<input type="checkbox" id="rent-dto" style="margin-top:3px"' + (ST.params.dto_compra_off ? '' : ' checked') + ' onchange="_toggleDtoCompra(this.checked)">'
+      + '<span><b>Contar mi descuento de compra</b> (Briforma/Cincocina ' + _dc.briforma.join(' + ') + ' %, Monpuertas ' + (_dc.monpuertas.join(' + ') || '0') + ' %).'
+      + ' <span class="mut">Quítalo para ver el coste a precio de tarifa. No cambia lo que cobras.</span></span></label>' : '')
+    +'<table style="width:100%;border-collapse:collapse;font-size:.87rem"><tbody>'
     +row(MOTOR === 2 ? 'Coste real (material + taller + herrajes + extras + instalar)' : 'Coste real (material + taller + herrajes + extras)', _rd.coste.toFixed(2)+' \u20ac')
     +(MOTOR === 2 ? row('de ellos, instalar', _rd.costeInst.toFixed(2)+' \u20ac', {indent:true}) : '')
     +row(MOTOR === 2 ? 'Venta de muebles, extras e instalaci\u00f3n' : 'PVP muebles y extras (con margen'+(ST.groups.some(function(g){return (g.adj||0)!==0;})?' y ajustes':'')+')', _rd.base.toFixed(2)+' \u20ac')
@@ -9053,7 +9091,8 @@ function favElectro(i) {
 }
 // v185: comparar 3 gamas: 3 grupos opcionales (económica, media, alta) del tipo elegido, para que el cliente elija en el PDF
 // v187: color y estilo coherentes. Color de un aparato (o de su color elegido): inox / negro / blanco / null (no se sabe: vale con cualquiera)
-var ELECTRO_CON_COLOR = /^(Horno|Campana|Frigor|Microondas|Calientaplatos)/;
+// v197: también el lavavajillas de libre instalación; fuera lo que va tapado (integrables, campana integrada)
+var ELECTRO_CON_COLOR = /^(Horno|Campana (decorativa|de isla)|Frigor[ií]fico$|Microondas|Calientaplatos|Lavavajillas (45|60)$)/;
 function colorDe(txt) {
   var s = _sinAcentos(String(txt || '')).toUpperCase();
   if (/BLANC|WHITE|\bWH\b/.test(s)) return 'blanco';
@@ -9062,11 +9101,23 @@ function colorDe(txt) {
   return null;
 }
 function colorCodigo(cod, marca) {
-  var c = String(cod || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/\d+$/, '');
+  var raw = String(cod || '').toUpperCase(), c = raw.replace(/[^A-Z0-9]/g, '').replace(/\d+$/, ''), mk = String(marca || '').toUpperCase();
+  if (/BLANCO|WHITE/.test(raw)) return 'blanco';
+  if (/NEGRO|BLACK/.test(raw)) return 'negro';
+  if (/INOX/.test(raw)) return 'inox';
+  // v197: «dark inox» (Johnson JRC200CN2DX, JWAS14DXN) es oscuro, no inox
+  if (/(DXN?|DX\d*)$/.test(c)) return 'negro';
+  // v197: Balay: 3KFE550WI blanco, 3KFD655NI negro, 3KFE563XI inox; lavavajillas 3VS572BP blanco, 3VS5010IP inox, 3VN4031BA blanco
+  if (mk === 'BALAY') { var b = c.match(/([WNXIB])[A-Z]$/); if (b) return {W:'blanco', N:'negro', X:'inox', I:'inox', B:'blanco'}[b[1]]; }
+  // v197: Bosch, Siemens y Neff: las letras de después del tamaño (KGN36NWEA blanco, KGN36VIED inox, SMS25AW05E blanco, HBA534BS0 inox, HBA534BB0 negro)
+  if (/^(BOSCH|SIEMENS|NEFF)$/.test(mk)) {
+    var t = (raw.replace(/[^A-Z0-9]/g, '').match(/^[A-Z]{2,4}\d+([A-Z]{1,3})/) || [])[1] || '';
+    if (/W/.test(t)) return 'blanco'; if (/[IXS]/.test(t)) return 'inox'; if (/B/.test(t)) return 'negro';
+  }
   if (/(X|XP|IX|XC|TX|SS)$/.test(c)) return 'inox';
-  if (/(N|BK|NG|RN|MN|TN|GN)$/.test(c)) return 'negro';
+  if (/(BK|NG|RN|MN|TN|GN)$/.test(c) || (/N$/.test(c) && mk !== 'BEKO')) return 'negro';   // Beko TSE1284N es blanco
   if (/(W|WH|EW|DW)$/.test(c)) return 'blanco';
-  if (/B$/.test(c) && !/JOHNSON/.test(String(marca || '').toUpperCase())) return 'blanco';
+  if (/B$/.test(c) && !/JOHNSON/.test(mk)) return 'blanco';
   return null;
 }
 // Colores que ofrece un aparato: [{color, v}] (v = su variante de color, o null)
@@ -9242,9 +9293,9 @@ function _conjCandidatos(marca, tipo, o, gama) {
   }
   // color: primero los que tienen ese color; si no hay, los de color desconocido; si tampoco, se avisa
   var conV = function(arr, estricto){ return arr.map(function(x){ var c = _encajaColor(x.e, tipo, o.color, estricto); return c ? {e: x.e, i: x.i, v: c.v} : null; }).filter(Boolean); };
+  // v197: solo lo que es seguro de ese color; si la marca no lo tiene, la pieza no entra (antes se metía de otro color o de color desconocido)
   var C = conV(L, true);
-  if (!C.length) { C = conV(L, false); if (C.length && ELECTRO_CON_COLOR.test(tipo)) o.avisos.push(tipo + ' ' + o.color + ' ' + (marca || '') + ' (revisa el color)'); }
-  if (!C.length) { C = L.map(function(x){ return {e: x.e, i: x.i, v: coloresDe(x.e)[0].v}; }); if (ELECTRO_CON_COLOR.test(tipo)) o.avisos.push(tipo + ' ' + (marca || '') + ' en ' + o.color); }
+  if (!C.length) { o.avisos.push(tipo.toLowerCase() + ' ' + o.color + ' ' + (marca || '')); return []; }
   // placa según la gama (si quedan opciones que encajen)
   if (/Placa de inducci/.test(tipo) && gama != null) { var P = C.filter(function(x){ return _prefPlaca(x.e, gama, o.campana90); }); if (P.length) C = P; }
   return C.sort(function(a, b){ return a.e.coste - b.e.coste; });
@@ -9280,11 +9331,12 @@ function crearConjuntosElectro(gid, johnson) {
   var o = _conjOpciones(); o.avisos = [];
   var gamas = ['económico', 'medio', 'alto'];
   [0, 1, 2].forEach(function(k){
-    var marca = johnson ? 'JOHNSON' : document.getElementById('cj-m'+k).value;
+    var marca = johnson ? 'JOHNSON' : document.getElementById('cj-m'+k).value, a0 = o.avisos.length;
     var lines = _conjArmar(marca, piezas, k, johnson, o);
     if (!lines.length) return;
     var nom = marca.charAt(0) + marca.slice(1).toLowerCase();
-    ST.groups.push({id:nid(), name:'Conjunto ' + gamas[k] + ' · ' + nom + ' · ' + o.color + (o.rustico ? ' rústico' : ''), tipo:'electro', cal:'ENTRADA', ci:ST.groups.length % GCOLS.length,
+    var faltan = o.avisos.slice(a0).map(function(a){ return a.replace(new RegExp('\\s*' + marca + '$', 'i'), '').replace(/^\w/, function(c){ return c.toLowerCase(); }); });
+    ST.groups.push({id:nid(), name:'Conjunto ' + gamas[k] + ' · ' + nom + ' · ' + o.color + (o.rustico ? ' rústico' : '') + (faltan.length ? ' · falta: ' + faltan.join(', ') : ''), tipo:'electro', cal:'ENTRADA', ci:ST.groups.length % GCOLS.length,
                     opcional:true, comp:'conj', open:true, casco:cascoNuevo(), herr:herrNuevo(), lines:lines});
   });
   document.getElementById('CONJMOD').style.display = 'none';
