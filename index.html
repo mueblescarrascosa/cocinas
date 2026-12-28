@@ -759,8 +759,9 @@ localStorage.setItem = function(clave, valor) {
   }
 };
 // SINCRONIZACIÓN DEL HISTORIAL CON SUPABASE (la nube manda)
-var SUPA_URL = "https://ezbzllaowdcouwtretdg.supabase.co";
-var SUPA_KEY = "sb_publishable_JJZfWMU1LL8oXEgkmoZHvw_qv-SEYZh";
+// Base «trabajo» desde el 28/12/2026 (antes, la personal: ezbzllaowdcouwtretdg).
+var SUPA_URL = "https://kseyndjbmkaflpoqitsj.supabase.co";
+var SUPA_KEY = "sb_publishable_CbwajQX7DgAoK3fV6GVU5g_18CWeqMG";
 var SUPA_OK = false;
 // ¿está sincronizando?
 var _histCache = null;
@@ -11277,6 +11278,15 @@ if (!totalL() && hayMotor2()) activarMotor(2);
   var key = (/var SUPA_KEY = "([^"]+)"/.exec(fuente) || [])[1];
   var claves = [];
   try { claves = JSON.parse(((/var CLAVES_SYNC = (\[[\s\S]*?\]);/.exec(fuente) || [])[1] || '[]').replace(/'/g, '"')); } catch(e) {}
+  // 28/12/2026: la nube pasó a la base «trabajo». Misma cuenta, otro número: los datos de este dispositivo
+  // pasan a la cuenta nueva (sin preguntar ni vaciar) y se pide entrar otra vez.
+  try {
+    if (localStorage.getItem('mc_base') !== 'trabajo') {
+      if (localStorage.getItem('supa_uid') === '73bc0972-cb31-40f5-aeba-c097bd335b78') localStorage.setItem('supa_uid', '0104be03-6b25-4a38-9199-75735e01076a');
+      localStorage.removeItem('supa_session');
+      localStorage.setItem('mc_base', 'trabajo');
+    }
+  } catch(e) {}
   var tok = null, uid = null;
   try { tok = (JSON.parse(localStorage.getItem('supa_session') || 'null') || {}).access_token; } catch(e) {}
   try { uid = JSON.parse(atob(tok.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).sub; } catch(e) {}
