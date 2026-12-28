@@ -414,7 +414,7 @@ body.bloq #ESTADO-AVISO { display:block; }
 </head>
 <body>
 <nav>
-  <div class="logo">&#x1FAB5; <span class="logo-name" id="NOMBRE-EMP">Presupuestos </span><span style="font-size:.79rem;opacity:.45;font-family:'DM Sans',sans-serif;font-weight:400;letter-spacing:.03em" id="APPVER">v198</span></div>
+  <div class="logo">&#x1FAB5; <span class="logo-name" id="NOMBRE-EMP">Presupuestos </span><span style="font-size:.79rem;opacity:.45;font-family:'DM Sans',sans-serif;font-weight:400;letter-spacing:.03em" id="APPVER">v199</span></div>
   <button onclick="go('b')" class="on" id="nb">Presupuesto</button>
   <button onclick="go('c')" id="nc" class="hide-cliente">Cat&#225;logo</button>
   <button onclick="go('s')" id="ns" class="hide-cliente">Configuraci&#243;n</button>
@@ -1168,15 +1168,23 @@ function mostrarLogin(mensaje) {
       + '<label style="display:block;font-size:.8rem;color:#555;margin-bottom:4px;font-weight:600">Contrase\u00f1a</label>'
       + '<input type="password" id="LOGIN-PASS" autocomplete="current-password" style="width:100%;padding:11px;border:1px solid #ddd;border-radius:8px;font-size:16px;margin-bottom:20px" onkeydown="if(event.key===\'Enter\')hacerLogin()">'
       + '<button onclick="hacerLogin()" id="LOGIN-BTN" style="width:100%;padding:13px;background:#2d6a4f;color:#fff;border:none;border-radius:8px;font-size:1rem;font-weight:600;cursor:pointer">Entrar</button>'
+      + '<button onclick="entrarConGoogle()" type="button" style="width:100%;padding:12px;margin-top:10px;background:#fff;color:#1a1a2e;border:1px solid #ccc;border-radius:8px;font-size:1rem;font-weight:600;cursor:pointer">Entrar con Google</button>'
       + '</div>';
     document.body.appendChild(div);
   }
   div.style.display = 'flex';
+  try { if (!mensaje) mensaje = sessionStorage.getItem('_avisoGoogle'); sessionStorage.removeItem('_avisoGoogle'); } catch(e) {}
   if (mensaje) {
     var msg = document.getElementById('LOGIN-MSG');
     msg.textContent = mensaje;
     msg.style.display = 'block';
   }
+}
+
+// Entrar con Google: solo para correos que ya tienen cuenta (las altas están cerradas en Supabase).
+// Vuelve a esta misma página con la sesión en la dirección; la recoge el arranque.
+function entrarConGoogle() {
+  location.href = SUPA_URL + '/auth/v1/authorize?provider=google&prompt=select_account&redirect_to=' + encodeURIComponent(location.origin + location.pathname);
 }
 
 function ocultarLogin() {
@@ -11285,6 +11293,24 @@ if (!totalL() && hayMotor2()) activarMotor(2);
       if (localStorage.getItem('supa_uid') === '73bc0972-cb31-40f5-aeba-c097bd335b78') localStorage.setItem('supa_uid', '0104be03-6b25-4a38-9199-75735e01076a');
       localStorage.removeItem('supa_session');
       localStorage.setItem('mc_base', 'trabajo');
+    }
+  } catch(e) {}
+  // Vuelta de «Entrar con Google» (#access_token=… o #error=…). Solo se acepta la cuenta dueña de los
+  // datos de este dispositivo (o cualquiera si aún no hay ninguna); si es otra, se pide entrar con contraseña,
+  // que es donde se avisa y se vacían los datos de la cuenta anterior.
+  try {
+    var pg = new URLSearchParams(location.hash.slice(1));
+    if (pg.get('access_token') && pg.get('refresh_token')) {
+      var ug = null; try { ug = JSON.parse(atob(pg.get('access_token').split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).sub; } catch(e) {}
+      var up = localStorage.getItem('supa_uid');
+      if (ug && (!up || up === ug)) {
+        localStorage.setItem('supa_session', JSON.stringify({ access_token: pg.get('access_token'), refresh_token: pg.get('refresh_token') }));
+        if (!up) localStorage.setItem('supa_uid', ug);
+      } else sessionStorage.setItem('_avisoGoogle', 'Esa cuenta de Google no es la de este dispositivo. Entra con tu correo y contrase\u00f1a.');
+      history.replaceState(null, '', location.pathname + location.search);
+    } else if (pg.get('error') || pg.get('error_description')) {
+      sessionStorage.setItem('_avisoGoogle', /signup|not allowed/i.test(pg.get('error_description') || '') ? 'Esa cuenta de Google no tiene acceso. Elige la cuenta del trabajo.' : 'No se pudo entrar con Google. Int\u00e9ntalo otra vez.');
+      history.replaceState(null, '', location.pathname + location.search);
     }
   } catch(e) {}
   var tok = null, uid = null;
