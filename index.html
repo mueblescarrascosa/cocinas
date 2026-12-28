@@ -414,7 +414,7 @@ body.bloq #ESTADO-AVISO { display:block; }
 </head>
 <body>
 <nav>
-  <div class="logo">&#x1FAB5; <span class="logo-name" id="NOMBRE-EMP">Presupuestos </span><span style="font-size:.79rem;opacity:.45;font-family:'DM Sans',sans-serif;font-weight:400;letter-spacing:.03em" id="APPVER">v199</span></div>
+  <div class="logo">&#x1FAB5; <span class="logo-name" id="NOMBRE-EMP">Presupuestos </span><span style="font-size:.79rem;opacity:.45;font-family:'DM Sans',sans-serif;font-weight:400;letter-spacing:.03em" id="APPVER">v200</span></div>
   <button onclick="go('b')" class="on" id="nb">Presupuesto</button>
   <button onclick="go('c')" id="nc" class="hide-cliente">Cat&#225;logo</button>
   <button onclick="go('s')" id="ns" class="hide-cliente">Configuraci&#243;n</button>
@@ -11288,12 +11288,13 @@ if (!totalL() && hayMotor2()) activarMotor(2);
   try { claves = JSON.parse(((/var CLAVES_SYNC = (\[[\s\S]*?\]);/.exec(fuente) || [])[1] || '[]').replace(/'/g, '"')); } catch(e) {}
   // 28/12/2026: la nube pasó a la base «trabajo». Misma cuenta, otro número: los datos de este dispositivo
   // pasan a la cuenta nueva (sin preguntar ni vaciar) y se pide entrar otra vez.
+  // No se fía de la marca «mc_base»: la comparte Facturas (misma web) y, si se abría Facturas antes,
+  // Cocinas no cambiaba la cuenta. Se mira directamente la cuenta apuntada y de qué base es la sesión.
   try {
-    if (localStorage.getItem('mc_base') !== 'trabajo') {
-      if (localStorage.getItem('supa_uid') === '73bc0972-cb31-40f5-aeba-c097bd335b78') localStorage.setItem('supa_uid', '0104be03-6b25-4a38-9199-75735e01076a');
-      localStorage.removeItem('supa_session');
-      localStorage.setItem('mc_base', 'trabajo');
-    }
+    if (localStorage.getItem('supa_uid') === '73bc0972-cb31-40f5-aeba-c097bd335b78') localStorage.setItem('supa_uid', '0104be03-6b25-4a38-9199-75735e01076a');
+    var sv = (JSON.parse(localStorage.getItem('supa_session') || 'null') || {}).access_token;
+    if (sv && /ezbzllaowdcouwtretdg/.test(atob(sv.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))) localStorage.removeItem('supa_session');
+    localStorage.setItem('mc_base', 'trabajo');
   } catch(e) {}
   // Vuelta de «Entrar con Google» (#access_token=… o #error=…). Solo se acepta la cuenta dueña de los
   // datos de este dispositivo (o cualquiera si aún no hay ninguna); si es otra, se pide entrar con contraseña,
